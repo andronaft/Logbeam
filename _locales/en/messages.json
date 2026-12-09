@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Readable logs, dark mode for any site, and one-click JSON / JWT / Base64 / timestamp / cron tools. 100% local."
+    "message": "See why a raw or CI log failed: the step, the exit code, the first test. 100% local."
   },
   "cmdOpenLogViewer": {
     "message": "Open the current page in the log viewer"
@@ -37,6 +37,12 @@
   },
   "popupOpenAsLog": {
     "message": "Open as log"
+  },
+  "popupOpenThisLog": {
+    "message": "Open this log"
+  },
+  "popupThisLog": {
+    "message": "This log"
   },
   "popupAutoOpen": {
     "message": "Open plain-text logs on this site automatically"
@@ -255,7 +261,7 @@
     "message": "Collapse repeated lines (×N)"
   },
   "viewerGaps": {
-    "message": "Gaps"
+    "message": "Pauses"
   },
   "viewerGapsTitle": {
     "message": "Show pauses longer than {seconds}s"
@@ -306,10 +312,16 @@
     "message": "Open .log or .gz files (or drop them here); several are merged by time"
   },
   "viewerRaw": {
-    "message": "Raw"
+    "message": "Original page"
   },
   "viewerRawTitle": {
     "message": "Back to the original page"
+  },
+  "viewerNotLog": {
+    "message": "This page has no levels and no times, so it may not be a log."
+  },
+  "viewerNotLogClose": {
+    "message": "Hide this note"
   },
   "viewerTimeTitle": {
     "message": "Show times in UTC or in your time zone (timestamps with a zone, the inspector and the timeline)"
@@ -686,6 +698,21 @@
   "keysTitle": {
     "message": "Keyboard shortcuts"
   },
+  "mouseTitle": {
+    "message": "Mouse"
+  },
+  "mouseLine": {
+    "message": "Click a line to read it"
+  },
+  "mouseLineNumber": {
+    "message": "Click a line number to copy a link to it"
+  },
+  "mouseTrace": {
+    "message": "Click a trace or request id to follow that request"
+  },
+  "mouseTimeline": {
+    "message": "Drag across the timeline to keep a time range"
+  },
   "keySearch": {
     "message": "Search"
   },
@@ -791,6 +818,9 @@
   },
   "compareAlsoBefore": {
     "message": "{kinds} also in Before"
+  },
+  "compareNewErrorsNote": {
+    "message": "The same error in both runs counts as one: times, IDs and durations are left out."
   },
   "compareGone": {
     "message": "Gone since Before: {kinds}"

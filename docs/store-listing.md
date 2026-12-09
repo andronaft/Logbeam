@@ -4,11 +4,11 @@ Text to paste into the Developer Dashboard when publishing.
 
 ## Name
 
-Logbeam: log viewer, dark mode & dev tools
+Logbeam: readable CI and raw logs
 
 ## Summary (max 132 characters)
 
-Readable logs that flag leaked keys and passwords, dark mode for any site, and JSON / JWT / Base64 / cron tools. 100% local.
+See why a raw or CI log failed: the step, the exit code, the first test. 100% local.
 
 ## Category
 
@@ -16,7 +16,7 @@ Developer Tools
 
 ## Description
 
-Logbeam makes raw logs readable and keeps everyday developer tools one right-click away.
+Logbeam opens a raw or CI log and shows what failed: the step, the exit code and the first test.
 
 LOG VIEWER (Ctrl+Shift+L)
 • ERROR / WARN / INFO / DEBUG / TRACE in colour, with counters and one-click filters

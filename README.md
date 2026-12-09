@@ -17,9 +17,9 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
 </p>
 
-A browser extension for Chrome and Firefox, for developers and platform engineers: a fast log viewer that also **catches leaked
-secrets**, dark mode for any site, and the text tools you keep opening random websites for (JSON, JWT,
-Base64, timestamps, cron). All of it runs locally; no data leaves your browser.
+A browser extension for Chrome and Firefox. Open a raw or CI log and see why it failed: the step, the exit code
+and the first test. It also catches leaked secrets, can darken any site, and has the text tools you keep opening
+random websites for (JSON, JWT, Base64, timestamps, cron). All of it runs locally; no data leaves your browser.
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/logbeam/kgjadbnghdgmcafdfgjhgfgcgnnnmcpe"><b>➜ Add to Chrome</b></a>

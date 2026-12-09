@@ -1,3 +1,4 @@
+import { looksLikeLog } from '../lib/logs';
 import { TRANSFORMS } from '../lib/transforms';
 import { isAutoOpen, setAutoOpen } from '../shared/autoOpen';
 import {
@@ -117,6 +118,36 @@ async function setupSite(): Promise<void> {
     if (result.ok) window.close();
     else showNote(result.reason); // stay open so the reason can be read
   });
+  await arrangeForTab(tab);
+}
+
+/**
+ * A log page leads with opening it. Any other page leads with the text tools, which is what
+ * someone on an ordinary page opened the popup for.
+ */
+async function arrangeForTab(tab: chrome.tabs.Tab): Promise<void> {
+  if (!tab.id || !tab.url || !/^https?:/.test(tab.url)) return;
+  let sample: string;
+  try {
+    const [injected] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => (document.body?.innerText ?? '').slice(0, 50_000),
+    });
+    sample = typeof injected?.result === 'string' ? injected.result : '';
+  } catch {
+    return;
+  }
+  const site = document.querySelector('section.site');
+  const tools = document.querySelector('section.tools');
+  if (!site || !tools) return;
+  if (!looksLikeLog(sample)) {
+    site.parentElement?.insertBefore(tools, site);
+    return;
+  }
+  site.classList.add('is-log');
+  $('open-viewer').textContent = t('popupOpenThisLog', 'Open this log');
+  const heading = site.querySelector('h2');
+  if (heading) heading.textContent = t('popupThisLog', 'This log');
 }
 
 /** Shows the shortcuts actually assigned; the browser leaves one empty when it clashes with another. */

@@ -1330,9 +1330,9 @@ check('the custom secret pattern is used', (await pasted.locator('.toggle.secret
 check('the custom level word is used', (await pasted.locator('.chip.lvl-ERROR .count').textContent()) === '5');
 check(
   'the pause threshold comes from the settings',
-  (await pasted.locator('.toggle', { hasText: 'Gaps' }).getAttribute('title')).includes('5s'),
+  (await pasted.locator('.toggle', { hasText: 'Pauses' }).getAttribute('title')).includes('5s'),
 );
-check('no Raw button on the extension page', await pasted.locator('.toggle', { hasText: 'Raw' }).isHidden());
+check('no Original page button on the extension page', await pasted.locator('.toggle', { hasText: 'Original page' }).isHidden());
 await pasted.locator('.toggle', { hasText: '.*' }).click();
 await pasted.locator('.search').fill('timeout|missing');
 await pasted.waitForFunction(() => document.querySelector('.status').textContent.startsWith('2 /'));
@@ -1368,6 +1368,13 @@ await compare.waitForSelector('#summary:not([hidden])');
 check('Compare opens with both logs', compare.url().endsWith('/diff.html'), compare.url());
 check('the waiting badge is cleared', (await badge()) === '');
 const summary = () => compare.locator('#summary').textContent();
+check(
+  'two logs start with timestamps, IDs and durations ignored',
+  (await compare.locator('#ignore-volatile').isChecked()) && (await summary()).includes('+1 −1'),
+  await summary(),
+);
+await compare.locator('#ignore-volatile').uncheck();
+await compare.waitForFunction(() => document.querySelector('#summary').textContent.includes('+4 −4'));
 check('every line differs before ignoring timestamps', (await summary()).includes('+4 −4'), await summary());
 await compare.locator('#ignore-volatile').check();
 await compare.waitForFunction(() => document.querySelector('#summary').textContent.includes('+1 −1'));

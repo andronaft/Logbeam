@@ -113,8 +113,8 @@ export function whyItFailed(lines: LogLine[], groups: LogGroup[], report: TestRe
     if (testLines.has(line.number)) continue;
     const text = plain(line);
     if (exitCode(text) !== null) continue;
-    // a runner's own banner ("--- FAIL: TestCharge", "FAIL<tab>package") is the test list, not the cause
-    if (/^(?:--- FAIL: |FAIL\t|● )/.test(text)) continue;
+    // a runner's own banner ("--- FAIL: TestCharge", "FAILED tests/a.py::test_refund", "FAIL<tab>package") is the test list, not the cause
+    if (/^(?:--- FAIL: |FAIL\t|● |FAILED \S+::)/.test(text)) continue;
     const context: FailureLine[] = [];
     for (let j = i; j < lines.length && context.length < MAX_ERROR_LINES; j++) {
       // the stack and the lines that only take this error's level stay with it

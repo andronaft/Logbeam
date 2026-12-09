@@ -8,6 +8,7 @@ import {
   detectLevel,
   filterLines,
   formatGap,
+  lacksLogSignals,
   looksLikeLog,
   parseLog,
   parseTimestamp,
@@ -255,6 +256,14 @@ describe('helpers', () => {
   it('recognizes logs and rejects prose', () => {
     expect(looksLikeLog(SPRING_LOG)).toBe(true);
     expect(looksLikeLog('Once upon a time\nthere was a cat\nwho liked milk\nthe end')).toBe(false);
+  });
+
+  it('a page with no levels and no times is not a log', () => {
+    const prose = 'Once upon a time\nthere was a cat\nwho liked milk\nthe end';
+    expect(lacksLogSignals(parseLog(prose))).toBe(true);
+    expect(lacksLogSignals(parseLog(SPRING_LOG))).toBe(false);
+    expect(lacksLogSignals(parseLog('2026-10-04 10:00:00 INFO first\n2026-10-04 10:00:01 ERROR second\n'))).toBe(false);
+    expect(lacksLogSignals([])).toBe(false);
   });
 
   it('formats gaps compactly', () => {

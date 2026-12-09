@@ -880,6 +880,15 @@ export function looksLikeLog(text: string): boolean {
   return hits / sample.length >= 0.3;
 }
 
+/** No line has a level or a time: the viewer says this page may not be a log. */
+export function lacksLogSignals(lines: LogLine[]): boolean {
+  if (lines.length === 0) return false;
+  for (const line of lines) {
+    if (line.level !== null || line.time !== null) return false;
+  }
+  return true;
+}
+
 export interface FilterOptions {
   levels: Set<Level>;
   /** Show lines whose level couldn't be detected. */

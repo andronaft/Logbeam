@@ -168,6 +168,11 @@ textarea.dragging {
 .errors-head .none {
   color: var(--add-fg);
 }
+.errors-note {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .errors .error {
   display: grid;
   grid-template-columns: 52px 1fr;

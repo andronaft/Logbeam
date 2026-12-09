@@ -7,20 +7,10 @@ browser, like the rest of Logbeam.
 
 Sizes: **S** an afternoon, **M** a few days, **L** a week or more. Pick one, open an issue first if it is M or L.
 
-## Being built
-
-| Idea                                                                                                                 | Size | Branch                 |
-| -------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------- |
-| **Show around** (`c`): a filtered line among all the lines, a chip puts the filters back                             | S    | `feat/around-and-goto` |
-| **Go to a time** (`t`): type `10:05:30` from an alert                                                                | S    | `feat/around-and-goto` |
-| **Mask everywhere**: field stats, table, CSV, Report, error groups; no secrets in the address; 15 more token formats | M    | `fix/secret-leaks`     |
-
 ## CI logs
 
 | Idea                                                                                                                                                                                                 | Size | Notes                                 |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------- |
-| **Steps for every CI platform, with durations**: GitLab `section_start`, Azure `##[section]`, Buildkite `---`/`+++`, Jenkins `[Pipeline] { (Stage)`, BuildKit `#12 DONE 41.3s`; ✖ on the failed step | M    | GitLab splits titles with a lone `\r` |
-| **Failed tests panel**: pytest, Jest, Go, surefire, Gradle, RSpec in one list, the first one marked                                                                                                  | M    |                                       |
 | **Compare per step and per test**: `npm ci 38s → 4m 02s`, new failing tests                                                                                                                          | M    | builds on Compare                     |
 | **Flaky hints**: a test that failed and then passed in the same log, `RERUN`, `Flakes: 1`                                                                                                            | S–M  |                                       |
 | **CI noise presets**: one click hides download progress, layer pulls, `npm WARN deprecated`                                                                                                          | S    | built on hide lines like this         |
@@ -51,16 +41,6 @@ Sizes: **S** an afternoon, **M** a few days, **L** a week or more. Pick one, ope
 | **Past 1.7 million lines**: Chrome caps an element at 33.5M px; scale the scroll area                         | S–M  |                                                 |
 | **Plain search in the worker**, or only within the last results while typing                                  | S    | 0.1 s per key at 600k                           |
 | **One copy of the text**: the log is kept as one string and as lines (and again in the search worker)         | M    | memory is ~2.4× the file                        |
-
-## Newcomers and copy
-
-| Idea                                                                                                   | Size | Notes |
-| ------------------------------------------------------------------------------------------------------ | ---- | ----- |
-| **The popup on a log page** leads with "Open this log", on other pages with the text tools             | S    |       |
-| **Not a log?** A page with no levels and no times says so, with a way back                             | S    |       |
-| **Compare**: "Ignore timestamps, IDs and durations" on for logs, a line on what the new-errors list is | S    |       |
-| Rename **Raw** to "Original page" and **Gaps** to "Pauses"                                             | S    |       |
-| A mouse section in the `?` sheet: click a line, a line number, a traceId, drag the timeline            | S    |       |
 
 ## Security and privacy
 

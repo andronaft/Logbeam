@@ -7,6 +7,7 @@ import {
   Level,
   LogLine,
   collapseRepeats,
+  lacksLogSignals,
   countByLevel,
   filterLines,
   formatGap,
@@ -394,7 +395,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     true,
   );
   const gapsToggle = toggleButton(
-    t('viewerGaps', 'Gaps'),
+    t('viewerGaps', 'Pauses'),
     t('viewerGapsTitle', 'Show pauses longer than {seconds}s', { seconds: gapThreshold / 1000 }),
     state.showGaps,
     () => (state.showGaps = !state.showGaps),
@@ -486,7 +487,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   const rawButton = el(
     'button',
     { className: 'toggle', title: t('viewerRawTitle', 'Back to the original page') },
-    t('viewerRaw', 'Raw'),
+    t('viewerRaw', 'Original page'),
   );
   // the extension's viewer page shows pasted text or a file: there is no original page to go back to
   rawButton.hidden = ON_EXTENSION_PAGE;
@@ -691,6 +692,26 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   gotoBox.hidden = true;
   const failureBar = el('div', { className: 'failure', role: 'region' });
   failureBar.hidden = true;
+  // a page with no levels and no times: say so, and offer the original page back
+  let plainDismissed = false;
+  const plainBar = el('div', { className: 'plain-note' });
+  plainBar.hidden = true;
+  const plainBack = el('button', { className: 'plain-back' }, t('viewerRaw', 'Original page'));
+  plainBack.hidden = ON_EXTENSION_PAGE;
+  plainBack.addEventListener('click', () => location.reload());
+  const plainClose = el('button', { className: 'plain-close', title: t('viewerNotLogClose', 'Hide this note') }, '×');
+  plainClose.addEventListener('click', () => {
+    plainDismissed = true;
+    plainBar.hidden = true;
+  });
+  plainBar.append(
+    el('span', { className: 'plain-label' }, t('viewerNotLog', 'This page has no levels and no times, so it may not be a log.')),
+    plainBack,
+    plainClose,
+  );
+  const renderPlainNote = () => {
+    plainBar.hidden = plainDismissed || !lacksLogSignals(allLines);
+  };
   const hintBar = el('div', { className: 'hint' });
   hintBar.hidden = true;
   const minimap = createMinimap({
@@ -719,6 +740,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     toolbar,
     subbar,
     failureBar,
+    plainBar,
     timelineEl,
     groupsPanel,
     testsPanel,
@@ -1344,6 +1366,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     failure = whyItFailed(allLines, groups, testReport);
     showTestCount();
     renderFailure();
+    renderPlainNote();
     if (!testsPanel.hidden) renderTests();
     regexSearch.dispose();
     regexSearch = new RegexSearch(allLines.map((l) => l.text));
@@ -2117,6 +2140,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   }
   if (options.hint) buildHint();
   renderFailure();
+  renderPlainNote();
 
   // a link opens the same view: #L120, #L120-L135, and the filters after them
   const link = parseViewLink(location.hash);

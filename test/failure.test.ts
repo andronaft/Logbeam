@@ -67,6 +67,7 @@ describe('why a CI log failed', () => {
     expect(card?.step).toBeNull();
     expect(card?.exit).toBeNull();
     expect(card?.tests[0]).toMatchObject({ name: 'test_refund', where: 'tests/test_pay.py' });
+    expect(card?.error?.lines.some((line) => line.text.startsWith('FAILED ')) ?? false).toBe(false);
   });
 
   it('uses the innermost failed step that contains the first error', () => {
