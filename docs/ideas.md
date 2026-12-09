@@ -9,14 +9,14 @@ Sizes: **S** an afternoon, **M** a few days, **L** a week or more. Pick one, ope
 
 ## CI logs
 
-| Idea                                                                                                                                                                                                 | Size | Notes                                 |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------- |
-| **Compare per step and per test**: `npm ci 38s → 4m 02s`, new failing tests                                                                                                                          | M    | builds on Compare                     |
-| **Flaky hints**: a test that failed and then passed in the same log, `RERUN`, `Flakes: 1`                                                                                                            | S–M  |                                       |
-| **CI noise presets**: one click hides download progress, layer pulls, `npm WARN deprecated`                                                                                                          | S    | built on hide lines like this         |
-| **Relative job time**: `+04:12` since the job (or step) started instead of the long timestamp                                                                                                        | S    |                                       |
-| **Annotations by file**: `::error file=…,line=…`, `a.ts(12,5): error TS…`, `main.c:12:5: error:`                                                                                                     | S    |                                       |
-| **Matrix jobs**: drop `test (node 18)` and `test (node 20)` and see the failures they share                                                                                                          | M    | built on several logs as one          |
+| Idea                                                                                             | Size | Notes                         |
+| ------------------------------------------------------------------------------------------------ | ---- | ----------------------------- |
+| **Compare per step and per test**: `npm ci 38s → 4m 02s`, new failing tests                      | M    | builds on Compare             |
+| **Flaky hints**: a test that failed and then passed in the same log, `RERUN`, `Flakes: 1`        | S–M  |                               |
+| **CI noise presets**: one click hides download progress, layer pulls, `npm WARN deprecated`      | S    | built on hide lines like this |
+| **Relative job time**: `+04:12` since the job (or step) started instead of the long timestamp    | S    |                               |
+| **Annotations by file**: `::error file=…,line=…`, `a.ts(12,5): error TS…`, `main.c:12:5: error:` | S    |                               |
+| **Matrix jobs**: drop `test (node 18)` and `test (node 20)` and see the failures they share      | M    | built on several logs as one  |
 
 ## Incidents
 
