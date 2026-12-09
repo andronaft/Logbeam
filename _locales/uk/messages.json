@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Зручні логи, темна тема для будь-якого сайту та інструменти для JSON / JWT / Base64 / міток часу / cron в один клік. Усе локально."
+    "message": "Чому впав сирий або CI-лог: крок, код виходу, перший тест. Усе локально."
   },
   "cmdOpenLogViewer": {
     "message": "Відкрити сторінку в переглядачі логів"
@@ -37,6 +37,12 @@
   },
   "popupOpenAsLog": {
     "message": "Відкрити як лог"
+  },
+  "popupOpenThisLog": {
+    "message": "Відкрити цей лог"
+  },
+  "popupThisLog": {
+    "message": "Цей лог"
   },
   "popupAutoOpen": {
     "message": "Автоматично відкривати текстові логи на цьому сайті"
@@ -310,6 +316,12 @@
   },
   "viewerRawTitle": {
     "message": "Повернутися до початкової сторінки"
+  },
+  "viewerNotLog": {
+    "message": "На цій сторінці немає рівнів і часу, тож це може бути не лог."
+  },
+  "viewerNotLogClose": {
+    "message": "Сховати цю примітку"
   },
   "viewerTimeTitle": {
     "message": "Показувати час в UTC або у вашому часовому поясі (мітки часу з поясом, панель рядка й графік)"
@@ -734,6 +746,21 @@
   "keysTitle": {
     "message": "Гарячі клавіші"
   },
+  "mouseTitle": {
+    "message": "Миша"
+  },
+  "mouseLine": {
+    "message": "Клік по рядку відкриває його повністю"
+  },
+  "mouseLineNumber": {
+    "message": "Клік по номеру рядка копіює посилання на нього"
+  },
+  "mouseTrace": {
+    "message": "Клік по trace або request id показує цей запит"
+  },
+  "mouseTimeline": {
+    "message": "Протягніть по графіку, щоб лишити один проміжок часу"
+  },
   "keySearch": {
     "message": "Пошук"
   },
@@ -857,6 +884,9 @@
   },
   "compareAlsoBefore": {
     "message": "{kinds} є і в «До»"
+  },
+  "compareNewErrorsNote": {
+    "message": "Та сама помилка в обох прогонах — одна: час, ідентифікатори й тривалості не враховуються."
   },
   "compareGone": {
     "message": "Зникли з «До»: {kinds}"
@@ -1268,5 +1298,68 @@
   },
   "viewerTestTotals_other": {
     "message": "{n} з {total} не пройшли"
+  },
+  "viewerWhyFailed": {
+    "message": "Чому впало"
+  },
+  "viewerFailureStepTitle": {
+    "message": "Перейти до кроку, що впав (рядок {line})"
+  },
+  "viewerFailureExit": {
+    "message": "вихід {code}"
+  },
+  "viewerFailureExitTitle": {
+    "message": "Перейти до коду виходу (рядок {line})"
+  },
+  "viewerFailureTestTitle": {
+    "message": "Перейти до першого тесту, що впав (рядок {line})"
+  },
+  "viewerFailureErrorTitle": {
+    "message": "Перейти до першої помилки (рядок {line})"
+  },
+  "viewerFailureMore_one": {
+    "message": "ще {n} тест не пройшов"
+  },
+  "viewerFailureMore_few": {
+    "message": "ще {n} тести не пройшли"
+  },
+  "viewerFailureMore_many": {
+    "message": "ще {n} тестів не пройшли"
+  },
+  "viewerFailureMore_other": {
+    "message": "ще {n} тесту не пройшли"
+  },
+  "viewerFailureCopy": {
+    "message": "Для PR"
+  },
+  "viewerFailureCopyTitle": {
+    "message": "Скопіювати Markdown для pull request. Секрети замасковані завжди, навіть коли маску вимкнено"
+  },
+  "viewerFailureCopied": {
+    "message": "Скопійовано для pull request"
+  },
+  "viewerFailureClose": {
+    "message": "Сховати це зведення"
+  },
+  "viewerNoFailure": {
+    "message": "У цьому лозі немає впалого кроку, тесту чи коду виходу"
+  },
+  "keyFailure": {
+    "message": "Перейти до причини падіння: крок, код виходу, перший тест, перша помилка"
+  },
+  "failureStep": {
+    "message": "Крок"
+  },
+  "failureExitCode": {
+    "message": "Код виходу"
+  },
+  "failureTests": {
+    "message": "Тести, що впали"
+  },
+  "failureFirstError": {
+    "message": "Перша помилка"
+  },
+  "failureMoreTests": {
+    "message": "і ще {n}"
   }
 }

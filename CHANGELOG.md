@@ -1,9 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 ### Added
 
+- **The popup leads with the log.** On a page that looks like a log, the first button is **Open this log**, with
+  “open logs on this site automatically” under it. On any other page the text tools come first. A page with no
+  levels and no times says so, with a way back to the original page. **Gaps** is **Pauses**, **Raw** is
+  **Original page**. Compare turns on “Ignore timestamps, IDs and durations” for logs, and says that the new-errors
+  list matches by message and stack. The `?` list includes the mouse.
+- **Why it failed.** On a CI log that failed, a bar under the toolbar names the step, the exit code, the first
+  test and the first error. Click one to go to its line; `f` walks them in that order. **Copy for PR** copies
+  the same summary as Markdown, with secrets masked even when Mask is off, so a pull request doesn't get a key
+  that was only on screen. A log that merely has errors, with no failed step, exit code or test, is left to Groups.
 - **Show around** (`c`, or ⤢ in the line details): the selected line among all the lines, like "show context" in
   Grafana. The search, levels, time range, pods and hidden kinds come off and the line stays in view; the
   **← Back to the filtered view** chip puts them all back, with the line still selected.

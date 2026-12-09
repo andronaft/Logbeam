@@ -11,7 +11,7 @@ import {
 } from '../lib/diff';
 import { displayName, readLogFile } from '../lib/files';
 import { ErrorGroup, diffErrors } from '../lib/insights';
-import { CustomLevel, parseLog, splitLines } from '../lib/logs';
+import { CustomLevel, looksLikeLog, parseLog, splitLines } from '../lib/logs';
 import { maskSecrets, setCustomSecretPatterns } from '../lib/secrets';
 import { localizePage, t, tn } from '../shared/i18n';
 import { loadSettings } from '../shared/settings';
@@ -60,6 +60,12 @@ function compare(): void {
   if (!before.trim() || !after.trim()) {
     summary.hidden = changesEl.hidden = result.hidden = true;
     return;
+  }
+
+  // two runs of a job differ in every timestamp; lining those up is the comparison someone came for
+  if (!ignoreChosen) {
+    const bothJson = parseJsonDocument(before) !== null && parseJsonDocument(after) !== null;
+    ignoreVolatile.checked = (looksLikeLog(before) || looksLikeLog(after)) && !bothJson;
   }
 
   const wantJson = mode.value !== 'text';
@@ -151,6 +157,11 @@ function renderErrors(before: string, after: string): void {
         ? el('b', { className: 'new' }, t('compareNewErrors', 'New errors in After: {kinds}', { kinds: kinds(added.length) }))
         : el('b', { className: 'none' }, t('compareNoNewErrors', 'No new errors in After')),
       same ? ` · ${t('compareAlsoBefore', '{kinds} also in Before', { kinds: kinds(same) })}` : '',
+    ),
+    el(
+      'p',
+      { className: 'errors-note' },
+      t('compareNewErrorsNote', 'The same error in both runs counts as one: times, IDs and durations are left out.'),
     ),
     ...added.map((group) => item(group, 'right')),
   );
@@ -301,6 +312,9 @@ function renderLines(ops: Op[], leftLines: string[], rightLines: string[], key: 
 
 // ---- inputs ------------------------------------------------------------------------------
 
+/** Set once the box is clicked, so a later edit doesn’t turn the log default back on. */
+let ignoreChosen = false;
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 function scheduleCompare(): void {
   clearTimeout(timer);
@@ -355,6 +369,9 @@ for (const [area, side, picker] of [
   });
 }
 
+ignoreVolatile.addEventListener('change', () => {
+  ignoreChosen = true;
+});
 for (const control of [mode, ignoreVolatile, ignoreSpace, mask]) control.addEventListener('change', scheduleCompare);
 
 $('swap').addEventListener('click', () => {

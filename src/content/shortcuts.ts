@@ -11,6 +11,7 @@ const SHORTCUTS: { keys: string[]; message: string; text: string }[] = [
   { keys: ['y'], message: 'keyCopyViewLink', text: 'Copy a link to this view, with its filters and selected lines' },
   { keys: ['n', 'N'], message: 'keyNextPrevMatch', text: 'Next / previous search match' },
   { keys: ['e'], message: 'keyNextError', text: 'Next error' },
+  { keys: ['f'], message: 'keyFailure', text: 'Go to why it failed: the step, the exit code, the first test, the first error' },
   { keys: ['w'], message: 'keyNextWarning', text: 'Next warning' },
   { keys: ['c'], message: 'keyAround', text: 'Show the selected line among all the lines; a chip puts the filters back' },
   { keys: ['t'], message: 'keyGoto', text: 'Go to a time, e.g. 10:05:30 from an alert' },
@@ -20,6 +21,14 @@ const SHORTCUTS: { keys: string[]; message: string; text: string }[] = [
   { keys: ['b'], message: 'keyNextBookmark', text: 'Next bookmark' },
   { keys: ['Esc'], message: 'keyEscape', text: 'Clear the search, or close the line details' },
   { keys: ['?'], message: 'keyHelp', text: 'Show or hide these keys' },
+];
+
+/** Clicks, listed under the keys. */
+const MOUSE: { keys: string[]; message: string; text: string }[] = [
+  { keys: ['click'], message: 'mouseLine', text: 'Click a line to read it' },
+  { keys: ['#'], message: 'mouseLineNumber', text: 'Click a line number to copy a link to it' },
+  { keys: ['id'], message: 'mouseTrace', text: 'Click a trace or request id to follow that request' },
+  { keys: ['drag'], message: 'mouseTimeline', text: 'Drag across the timeline to keep a time range' },
 ];
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...children: (Node | string)[]) {
@@ -34,10 +43,18 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
  * with Trusted Types. A click outside the box closes it.
  */
 export function shortcutsHelp(): HTMLElement {
-  const rows = SHORTCUTS.map(({ keys, message, text }) =>
-    node('div', 'help-row', node('span', 'help-keys', ...keys.map((key) => node('kbd', '', key))), t(message, text)),
+  const rows = (items: { keys: string[]; message: string; text: string }[]) =>
+    items.map(({ keys, message, text }) =>
+      node('div', 'help-row', node('span', 'help-keys', ...keys.map((key) => node('kbd', '', key))), t(message, text)),
+    );
+  const box = node(
+    'div',
+    'help-box',
+    node('h2', '', t('keysTitle', 'Keyboard shortcuts')),
+    ...rows(SHORTCUTS),
+    node('h2', 'help-sub', t('mouseTitle', 'Mouse')),
+    ...rows(MOUSE),
   );
-  const box = node('div', 'help-box', node('h2', '', t('keysTitle', 'Keyboard shortcuts')), ...rows);
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', t('keysTitle', 'Keyboard shortcuts'));
   const overlay = node('div', 'help', box);
