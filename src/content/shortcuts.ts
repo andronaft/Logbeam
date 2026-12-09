@@ -11,6 +11,7 @@ const SHORTCUTS: { keys: string[]; message: string; text: string }[] = [
   { keys: ['y'], message: 'keyCopyViewLink', text: 'Copy a link to this view, with its filters and selected lines' },
   { keys: ['n', 'N'], message: 'keyNextPrevMatch', text: 'Next / previous search match' },
   { keys: ['e'], message: 'keyNextError', text: 'Next error' },
+  { keys: ['f'], message: 'keyFailure', text: 'Go to why it failed: the step, the exit code, the first test, the first error' },
   { keys: ['w'], message: 'keyNextWarning', text: 'Next warning' },
   { keys: ['c'], message: 'keyAround', text: 'Show the selected line among all the lines; a chip puts the filters back' },
   { keys: ['t'], message: 'keyGoto', text: 'Go to a time, e.g. 10:05:30 from an alert' },

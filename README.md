@@ -77,6 +77,8 @@ piped to a file…) with **Ctrl+Shift+L** (**⌃⇧L** on Mac) or from the popup
   ones, which start open
 - **Failed tests** of a CI log in one list, from pytest, Jest, Vitest, Go, Maven, Gradle and RSpec, in the order
   they failed, the first one marked, with the assertion message; click one to go to its line
+- **Why it failed**: on a CI log, a bar names the failed step, the exit code, the first test and the first
+  error. Click one to go there (`f` walks them). **Copy for PR** pastes that as Markdown, with secrets masked
 - **ANSI colours** from CI and Docker logs, **your own level words** (`ALERT` → ERROR), and a **light theme**
 - **Compare** this log with another one, e.g. a passing and a failing CI run, with the **new errors** listed
   first (see below)
@@ -94,7 +96,7 @@ piped to a file…) with **Ctrl+Shift+L** (**⌃⇧L** on Mac) or from the popup
   send (🔗 or `y`) opens exactly what you see: "the errors from the payments pod after 10:05", not the whole log
 - **Show around and go to a time**: `c` shows a filtered line among all the lines (a chip puts the filters back),
   `t` jumps to a time like `10:05:30` from an alert
-- **Keyboard**: next error (`e`) or warning (`w`), search (`/`) and the next or previous match (`n` / `N`), `j` / `k` between lines, `J` / `K` to select more of them, `g` / `G`
+- **Keyboard**: next error (`e`) or warning (`w`), why it failed (`f`), search (`/`) and the next or previous match (`n` / `N`), `j` / `k` between lines, `J` / `K` to select more of them, `g` / `G`
   to the first or last; `?` lists all the keys
 - **Open automatically** on sites you choose (opt-in per site, only plain-text pages that look like logs)
 - Fast on **150k+ lines**: logs over 1 MB are parsed in a **Web Worker** with a progress bar, and only the
@@ -226,6 +228,7 @@ src/
 │   ├── fieldStatsPanel.ts  top values and percentiles of a field, in the inspector
 │   ├── errorGroupsPanel.ts the Groups panel: each different error once
 │   ├── testsPanel.ts    the Tests panel: the tests that failed, in order
+│   ├── failureCard.ts   the "Why it failed" bar: step, exit, first test, first error
 │   ├── rangePanel.ts    the inspector for a range of lines
 │   ├── dom.ts           el(): DOM from nodes, never innerHTML (Trusted Types)
 │   ├── viewerStyles.ts  its CSS, dark and light
@@ -240,6 +243,7 @@ src/
 │   ├── fields.ts        field filters: level=error duration>1.5s
 │   ├── insights.ts      bookmark reports, field statistics and percentiles, error groups, JSON table
 │   ├── tests.ts         failed tests of pytest, Jest, Vitest, Go, Maven, Gradle and RSpec in a CI log
+│   ├── failure.ts       why a CI log failed, and the Markdown to paste into a pull request
 │   ├── diff.ts          line and JSON diff for Compare
 │   ├── secrets.ts       credential detection and masking
 │   ├── regexSafety.ts   rejects regexes prone to catastrophic backtracking
@@ -297,6 +301,7 @@ src/
 - [ ] More languages ([#2](https://github.com/andronaft/Logbeam/issues/2))
 - [x] Jump between search matches (`n` / `N`), one search for fields and words, hide lines like this, a minimap,
       several logs as one
+- [x] Why a CI log failed, copied as Markdown for a pull request
 - [ ] More: [the ideas list](docs/ideas.md) and the [open issues](https://github.com/andronaft/Logbeam/issues)
 
 ## Contributing

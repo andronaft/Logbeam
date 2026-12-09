@@ -529,6 +529,35 @@ check(
   (await ciTests.locator('.row.selected').getAttribute('data-number')) === '6',
   await ciTests.locator('.row.selected').getAttribute('data-number'),
 );
+const failureText = (await ciTests.locator('.failure').innerText()).replace(/\s+/g, ' ');
+check(
+  'a failed CI log says why: the step, the exit code and the first test',
+  failureText.includes('Why it failed') &&
+    failureText.includes('Run go test') &&
+    failureText.includes('exit 1') &&
+    failureText.includes('TestCharge/zero'),
+  failureText,
+);
+await ciTests.evaluate(() => {
+  navigator.clipboard.writeText = async (text) => void (window.__copied = text);
+});
+await ciTests.locator('.failure-copy').click();
+const failureCopy = await ciTests.evaluate(() => window.__copied);
+check(
+  'Copy for PR is Markdown with the exit code and the first test',
+  typeof failureCopy === 'string' &&
+    failureCopy.includes('### Why it failed') &&
+    failureCopy.includes('**Exit code:** 1') &&
+    failureCopy.includes('TestCharge/zero'),
+  failureCopy,
+);
+await ciTests.keyboard.press('f');
+await ciTests.waitForSelector('.row.selected[data-number="1"]');
+check(
+  'f goes to the failed step',
+  (await ciTests.locator('.row.selected').getAttribute('data-number')) === '1',
+  await ciTests.locator('.row.selected').getAttribute('data-number'),
+);
 await ciTests.close();
 // ---- GitLab sections: steps with durations, the failed one open ---------------------------------
 const gitlab = await context.newPage();

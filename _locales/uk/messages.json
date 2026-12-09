@@ -1268,5 +1268,68 @@
   },
   "viewerTestTotals_other": {
     "message": "{n} з {total} не пройшли"
+  },
+  "viewerWhyFailed": {
+    "message": "Чому впало"
+  },
+  "viewerFailureStepTitle": {
+    "message": "Перейти до кроку, що впав (рядок {line})"
+  },
+  "viewerFailureExit": {
+    "message": "вихід {code}"
+  },
+  "viewerFailureExitTitle": {
+    "message": "Перейти до коду виходу (рядок {line})"
+  },
+  "viewerFailureTestTitle": {
+    "message": "Перейти до першого тесту, що впав (рядок {line})"
+  },
+  "viewerFailureErrorTitle": {
+    "message": "Перейти до першої помилки (рядок {line})"
+  },
+  "viewerFailureMore_one": {
+    "message": "ще {n} тест не пройшов"
+  },
+  "viewerFailureMore_few": {
+    "message": "ще {n} тести не пройшли"
+  },
+  "viewerFailureMore_many": {
+    "message": "ще {n} тестів не пройшли"
+  },
+  "viewerFailureMore_other": {
+    "message": "ще {n} тесту не пройшли"
+  },
+  "viewerFailureCopy": {
+    "message": "Для PR"
+  },
+  "viewerFailureCopyTitle": {
+    "message": "Скопіювати Markdown для pull request. Секрети замасковані завжди, навіть коли маску вимкнено"
+  },
+  "viewerFailureCopied": {
+    "message": "Скопійовано для pull request"
+  },
+  "viewerFailureClose": {
+    "message": "Сховати це зведення"
+  },
+  "viewerNoFailure": {
+    "message": "У цьому лозі немає впалого кроку, тесту чи коду виходу"
+  },
+  "keyFailure": {
+    "message": "Перейти до причини падіння: крок, код виходу, перший тест, перша помилка"
+  },
+  "failureStep": {
+    "message": "Крок"
+  },
+  "failureExitCode": {
+    "message": "Код виходу"
+  },
+  "failureTests": {
+    "message": "Тести, що впали"
+  },
+  "failureFirstError": {
+    "message": "Перша помилка"
+  },
+  "failureMoreTests": {
+    "message": "і ще {n}"
   }
 }

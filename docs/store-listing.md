@@ -28,6 +28,7 @@ LOG VIEWER (Ctrl+Shift+L)
 • GitHub Actions ##[group] sections folded like in GitHub; the ones with errors open
 • Pauses between entries (+30.0s) show where the app stalled
 • Collapse repeated lines: 500 identical retries become one line with ×500
+• Why it failed: the failed step, the exit code, the first test and the first error, then Copy for a PR (secrets masked)
 • Jump to the next error, copy the visible lines
 • Error timeline: see when errors piled up, click to jump there
 • Click a line to read it in full, with all JSON fields; share a link to any line (#L120)

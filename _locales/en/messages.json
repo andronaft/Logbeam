@@ -1130,5 +1130,62 @@
   },
   "viewerTestTotals_other": {
     "message": "{n} of {total} failed"
+  },
+  "viewerWhyFailed": {
+    "message": "Why it failed"
+  },
+  "viewerFailureStepTitle": {
+    "message": "Go to the step that failed (line {line})"
+  },
+  "viewerFailureExit": {
+    "message": "exit {code}"
+  },
+  "viewerFailureExitTitle": {
+    "message": "Go to the exit code (line {line})"
+  },
+  "viewerFailureTestTitle": {
+    "message": "Go to the first test that failed (line {line})"
+  },
+  "viewerFailureErrorTitle": {
+    "message": "Go to the first error (line {line})"
+  },
+  "viewerFailureMore_one": {
+    "message": "{n} more failed test"
+  },
+  "viewerFailureMore_other": {
+    "message": "{n} more failed tests"
+  },
+  "viewerFailureCopy": {
+    "message": "Copy for PR"
+  },
+  "viewerFailureCopyTitle": {
+    "message": "Copy a Markdown summary for a pull request. Secrets are masked even when Mask is off"
+  },
+  "viewerFailureCopied": {
+    "message": "Copied for a pull request"
+  },
+  "viewerFailureClose": {
+    "message": "Hide this summary"
+  },
+  "viewerNoFailure": {
+    "message": "This log has no failed step, test or exit code"
+  },
+  "keyFailure": {
+    "message": "Go to why it failed: the step, the exit code, the first test, the first error"
+  },
+  "failureStep": {
+    "message": "Step"
+  },
+  "failureExitCode": {
+    "message": "Exit code"
+  },
+  "failureTests": {
+    "message": "Failed tests"
+  },
+  "failureFirstError": {
+    "message": "First error"
+  },
+  "failureMoreTests": {
+    "message": "and {n} more"
   }
 }

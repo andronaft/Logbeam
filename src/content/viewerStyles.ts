@@ -121,6 +121,17 @@ select.toggle { padding: 3px 6px; }
   font: 11px ui-monospace, Menlo, Consolas, monospace; padding: 0 6px; color: var(--accent); cursor: pointer;
 }
 .hint-close { margin-left: auto; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+.failure {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--error) 10%, var(--panel));
+  font-size: 12px;
+}
+.failure-label { color: var(--error); font-weight: 700; white-space: nowrap; }
+.failure-fact { max-width: min(420px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.failure-more { color: var(--muted); font-variant-numeric: tabular-nums; }
+.failure-copy { margin-left: auto; }
+.failure-close { border: none; background: transparent; color: var(--muted); padding: 0 4px; font-size: 14px; }
 .empty-state {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 10px; color: var(--muted); pointer-events: none;

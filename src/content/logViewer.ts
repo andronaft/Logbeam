@@ -36,6 +36,7 @@ import {
   traceId,
 } from '../lib/insights';
 import { findSecrets, hasSecret, maskField, maskSecrets, setCustomSecretPatterns } from '../lib/secrets';
+import { failureLines, failureMarkdown, whyItFailed } from '../lib/failure';
 import { findFailedTests } from '../lib/tests';
 import { HINT_VIEWS, ViewPrefs, canSaveSettings, loadSettings, saveSettings } from '../shared/settings';
 import { BOOKMARKS_PREFIX, loadBookmarks as loadPageBookmarks, saveBookmarks as savePageBookmarks } from '../shared/bookmarks';
@@ -64,6 +65,7 @@ import {
   entryTimes,
 } from './viewerState';
 import { renderErrorGroups } from './errorGroupsPanel';
+import { renderFailureCard } from './failureCard';
 import { renderFailedTests } from './testsPanel';
 import { renderFieldStats } from './fieldStatsPanel';
 import { renderRange } from './rangePanel';
@@ -415,8 +417,9 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     state.maskSecrets,
     () => {
       state.maskSecrets = !state.maskSecrets;
-      // the open Groups panel shows error samples: mask them too
+      // the open Groups panel and the failure bar show error samples: mask them too
       if (!groupsPanel.hidden) renderGroups();
+      renderFailure();
     },
     true,
   );
@@ -521,6 +524,9 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   );
   // the tests a CI log says failed, from any runner: shown only when some did
   let testReport = findFailedTests(allLines);
+  let failure = whyItFailed(allLines, groups, testReport);
+  let failureDismissed = false;
+  let failureAt = -1;
   const testsButton = el('button', {
     className: 'toggle',
     title: t(
@@ -683,6 +689,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   });
   const gotoBox = el('label', { className: 'goto' }, `${t('viewerGotoLabel', 'Go to time')} `, gotoInput);
   gotoBox.hidden = true;
+  const failureBar = el('div', { className: 'failure', role: 'region' });
+  failureBar.hidden = true;
   const hintBar = el('div', { className: 'hint' });
   hintBar.hidden = true;
   const minimap = createMinimap({
@@ -710,6 +718,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   body.append(
     toolbar,
     subbar,
+    failureBar,
     timelineEl,
     groupsPanel,
     testsPanel,
@@ -1050,15 +1059,62 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     });
   }
 
-  function renderTests(): void {
-    renderFailedTests(testsPanel, testReport, (test) => {
-      // open the section the line is folded in; a filter that hides it still shows where it would be
-      for (const group of groups) if (test.line > group.start && test.line <= group.end) openGroups.add(group.start);
-      void refresh().then(() => {
-        select(test.line);
-        showSelection();
-      });
+  /** Opens the folded step around a line, then selects it. */
+  function revealLine(line: number): void {
+    for (const group of groups) if (line > group.start && line <= group.end) openGroups.add(group.start);
+    void refresh().then(() => {
+      select(line);
+      showSelection();
     });
+  }
+
+  function renderTests(): void {
+    renderFailedTests(testsPanel, testReport, (test) => revealLine(test.line));
+  }
+
+  function failureLabels() {
+    return {
+      url: ownPage ? location.href.split('#')[0] : '',
+      // always mask: this text is pasted into a pull request, where Mask being off must not leak a key
+      mask: (text: string) => maskSecrets(text),
+      title: t('viewerWhyFailed', 'Why it failed'),
+      step: t('failureStep', 'Step'),
+      exitCode: t('failureExitCode', 'Exit code'),
+      tests: t('failureTests', 'Failed tests'),
+      firstError: t('failureFirstError', 'First error'),
+      more: (n: number) => t('failureMoreTests', 'and {n} more', { n }),
+    };
+  }
+
+  function renderFailure(): void {
+    if (failureDismissed || !failure) {
+      failureBar.hidden = true;
+      if (!failure) failureBar.replaceChildren();
+      return;
+    }
+    renderFailureCard(failureBar, failure, {
+      mask: state.maskSecrets,
+      jump: revealLine,
+      copy: () => {
+        void copy(failureMarkdown(failure!, failureLabels()), t('viewerFailureCopied', 'Copied for a pull request'));
+      },
+      close: () => {
+        failureDismissed = true;
+        failureBar.hidden = true;
+      },
+    });
+  }
+
+  /** `f` walks the failure bar: the step, the exit code, the first test, the first error. */
+  function jumpFailure(): void {
+    if (!failure) {
+      showToast(t('viewerNoFailure', 'This log has no failed step, test or exit code'));
+      return;
+    }
+    const lines = failureLines(failure);
+    if (lines.length === 0) return;
+    failureAt = (failureAt + 1) % lines.length;
+    revealLine(lines[failureAt]);
   }
 
   /** Selects one line, or with `to` the lines from `number` to it. */
@@ -1285,7 +1341,9 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     for (const group of groups) if (startsOpen(group) && group.start > offset) openGroups.add(group.start);
     sectionsButton.hidden = groups.length === 0;
     testReport = findFailedTests(allLines);
+    failure = whyItFailed(allLines, groups, testReport);
     showTestCount();
+    renderFailure();
     if (!testsPanel.hidden) renderTests();
     regexSearch.dispose();
     regexSearch = new RegexSearch(allLines.map((l) => l.text));
@@ -1429,6 +1487,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
         selectLineAtIndex(visible.length - 1);
       } else if (event.key === 'e') {
         jumpToNext((l) => l.level === 'ERROR' && !l.continuation, 'error');
+      } else if (event.key === 'f') {
+        jumpFailure();
       } else if (event.key === 'n' || event.key === 'N') {
         jumpToMatch(event.key === 'n' ? 1 : -1);
       } else if (event.key === 'w') {
@@ -2056,6 +2116,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     hintBar.hidden = false;
   }
   if (options.hint) buildHint();
+  renderFailure();
 
   // a link opens the same view: #L120, #L120-L135, and the filters after them
   const link = parseViewLink(location.hash);
