@@ -21,7 +21,7 @@ permissions:
 env:
   CWS_EXTENSION_ID: kgjadbnghdgmcafdfgjhgfgcgnnnmcpe
   # The publish job runs this web-ext and no other project dependency; keep it at the version in package-lock.json
-  WEB_EXT_VERSION: 10.8.0
+  WEB_EXT_VERSION: 10.9.0
 
 jobs:
   build:

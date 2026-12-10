@@ -22,7 +22,7 @@ permissions:
 
 env:
   CWS_EXTENSION_ID: kgjadbnghdgmcafdfgjhgfgcgnnnmcpe
-  WEB_EXT_VERSION: 10.8.0 # as in release.yml
+  WEB_EXT_VERSION: 10.9.0 # as in release.yml
   TAG: ${{ inputs.tag }}
 
 jobs:
