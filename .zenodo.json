@@ -1,0 +1,35 @@
+{
+  "title": "Logbeam: readable logs in the browser",
+  "description": "<p>A browser extension for developers and platform engineers: colored log levels, grouped stack traces, field filters, p95 in one click, diffs between CI runs and leaked-secret warnings. Nothing leaves the browser.</p><p>Project page: <a href=\"https://zhukovskyi.space/tools/logbeam/\">https://zhukovskyi.space/tools/logbeam/</a></p>",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Zhukovskyi, Andrii"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "logs",
+    "log-viewer",
+    "browser-extension",
+    "chrome-extension",
+    "firefox-addon",
+    "developer-tools",
+    "devops",
+    "ci",
+    "observability"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://zhukovskyi.space/tools/logbeam/",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-other",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://github.com/andronaft/Logbeam",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

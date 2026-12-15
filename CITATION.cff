@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+title: "Logbeam: readable logs in the browser"
+message: "If you use this software, please cite it like this."
+type: software
+authors:
+  - given-names: Andrii
+    family-names: Zhukovskyi
+    website: "https://zhukovskyi.space/"
+abstract: "A browser extension for developers and platform engineers: colored log levels, grouped stack traces, field filters, p95 in one click, diffs between CI runs and leaked-secret warnings. Nothing leaves the browser."
+version: 0.10.0
+date-released: 2026-11-20
+license: MIT
+url: "https://zhukovskyi.space/tools/logbeam/"
+repository-code: "https://github.com/andronaft/Logbeam"
+keywords: [logs, log-viewer, browser-extension, chrome-extension, firefox-addon, developer-tools, devops, ci, observability]
