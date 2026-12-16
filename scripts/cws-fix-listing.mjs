@@ -24,7 +24,7 @@ function fail(message) {
 
 async function json(response, what) {
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) fail(`${what} failed (HTTP ${response.status}): ${JSON.stringify(body)}`);
+  if (!response.ok && response.status !== 304) fail(`${what} failed (HTTP ${response.status}): ${JSON.stringify(body)}`);
   return body;
 }
 
