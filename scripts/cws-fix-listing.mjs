@@ -49,14 +49,15 @@ const auth = { Authorization: `Bearer ${token.access_token}`, 'x-goog-api-versio
 // 2. The live listing (the API insists on a projection)
 const item = await json(await fetch(`${API}/${id}?projection=DRAFT`, { headers: auth }), 'Getting the item');
 const listingInfo = item.listingInfo;
-if (!listingInfo || !listingInfo.enUS) fail('The item has no English listing info');
-const description = listingInfo.enUS.description || '';
+// The API spells the locale with a hyphen: "en-US", not "enUS"
+if (!listingInfo || !listingInfo['en-US']) fail(`The item has no English listing info. Keys: ${Object.keys(listingInfo || {}).join(', ')}`);
+const description = listingInfo['en-US'].description || '';
 if (!description.includes(OLD)) {
   fail(`The flagged sentence was not found in the description; nothing to fix. Description starts: ${description.slice(0, 120)}`);
 }
 
 // 3. Trim the sentence and PATCH the listing back
-listingInfo.enUS.description = description.replace(OLD, NEW);
+listingInfo['en-US'].description = description.replace(OLD, NEW);
 const patched = await json(
   await fetch(`${API}/${id}`, {
     method: 'PATCH',
