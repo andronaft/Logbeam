@@ -48,6 +48,7 @@ const auth = { Authorization: `Bearer ${token.access_token}`, 'x-goog-api-versio
 
 // 2. The live listing (the API insists on a projection)
 const item = await json(await fetch(`${API}/${id}?projection=DRAFT`, { headers: auth }), 'Getting the item');
+console.log(`DEBUG full item: ${JSON.stringify(item).slice(0, 3000)}`);
 const listingInfo = item.listingInfo;
 // The API spells the locale with a hyphen: "en-US", not "enUS"
 if (!listingInfo || !listingInfo['en-US']) fail(`The item has no English listing info. Item keys: ${Object.keys(item).join(', ')}`);
