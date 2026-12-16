@@ -47,10 +47,10 @@ const token = await json(
 const auth = { Authorization: `Bearer ${token.access_token}`, 'x-goog-api-version': '2' };
 
 // 2. The live listing (the API insists on a projection)
-const item = await json(await fetch(`${API}/${id}?projection=DRAFT`, { headers: auth }), 'Getting the item');
+const item = await json(await fetch(`${API}/${id}?projection=TRUSTED`, { headers: auth }), 'Getting the item');
 const listingInfo = item.listingInfo;
 // The API spells the locale with a hyphen: "en-US", not "enUS"
-if (!listingInfo || !listingInfo['en-US']) fail(`The item has no English listing info. Item keys: ${Object.keys(item).join(', ')}. listingInfo: ${JSON.stringify(listingInfo).slice(0, 200)}`);
+if (!listingInfo || !listingInfo['en-US']) fail(`The item has no English listing info. Item keys: ${Object.keys(item).join(', ')}. listingInfo: ${JSON.stringify(listingInfo ?? null).slice(0, 200)}`);
 const description = listingInfo['en-US'].description || '';
 if (!description.includes(OLD)) {
   fail(`The flagged sentence was not found in the description; nothing to fix. Description starts: ${description.slice(0, 120)}`);
