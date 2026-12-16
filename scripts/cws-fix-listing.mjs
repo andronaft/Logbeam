@@ -1,8 +1,10 @@
-// Fixes the Chrome Web Store keyword-stuffing rejection (violation "Yellow Argon") by trimming
-// one sentence in the product description: the long list of vendor names in the leaked-secret
-// bullet. Reads the live listing, replaces the sentence, PATCHes it back. Nothing else changes.
+// Fixes the Chrome Web Store keyword-stuffing rejection (violation "Yellow Argon") by replacing
+// the listing text with the trimmed one. The source of truth is docs/store-listing.md in this
+// repo: the script parses it, PUTs the new listing info, then publishes it for review.
 // Usage: node scripts/cws-fix-listing.mjs
 // Env: CWS_EXTENSION_ID, CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN (see docs/PUBLISHING.md).
+import { readFileSync } from 'node:fs';
+
 const API = 'https://www.googleapis.com/chromewebstore/v1.1/items';
 
 const { CWS_EXTENSION_ID: id, CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN } = process.env;
@@ -26,10 +28,6 @@ async function json(response, what) {
   return body;
 }
 
-// The sentence as the reviewers quoted it, and the trimmed replacement without the vendor list.
-const OLD = 'Flags AWS keys, GitHub / GitLab / Slack / Stripe tokens, Google API keys, JWTs, private keys';
-const NEW = 'Flags cloud keys, tokens, JWTs, private keys';
-
 // 1. A short-lived access token from the long-lived refresh token
 const token = await json(
   await fetch('https://oauth2.googleapis.com/token', {
@@ -46,27 +44,40 @@ const token = await json(
 );
 const auth = { Authorization: `Bearer ${token.access_token}`, 'x-goog-api-version': '2' };
 
-// 2. The live listing (the API insists on a projection)
-const item = await json(await fetch(`${API}/${id}?projection=DRAFT`, { headers: auth }), 'Getting the item');
-console.log(`DEBUG full item: ${JSON.stringify(item).slice(0, 3000)}`);
-const listingInfo = item.listingInfo;
-// The API spells the locale with a hyphen: "en-US", not "enUS"
-if (!listingInfo || !listingInfo['en-US']) fail(`The item has no English listing info. Item keys: ${Object.keys(item).join(', ')}`);
-const description = listingInfo['en-US'].description || '';
-if (!description.includes(OLD)) {
-  fail(`The flagged sentence was not found in the description; nothing to fix. Description starts: ${description.slice(0, 120)}`);
+// 2. The new listing texts from docs/store-listing.md
+const doc = readFileSync(new URL('../docs/store-listing.md', import.meta.url), 'utf8');
+function section(name) {
+  const match = doc.match(new RegExp(`## ${name}\n\n([\\s\\S]*?)\n\n## `));
+  if (!match) fail(`docs/store-listing.md has no "## ${name}" section`);
+  return match[1].trim();
 }
+const title = section('Name');
+const summary = section('Summary (max 132 characters)');
+const description = section('Description');
+if (summary.length > 132) fail(`The summary is ${summary.length} characters; the store takes 132`);
+// The sentence CWS flagged must already be gone
+if (/GitHub \/ GitLab \/ Slack \/ Stripe/.test(description)) fail('The flagged sentence is still in the description');
 
-// 3. Trim the sentence and PATCH the listing back
-listingInfo['en-US'].description = description.replace(OLD, NEW);
+// 3. PUT the new listing info, then publish it
+const listingInfo = { 'en-US': { title, summary, description } };
 const patched = await json(
-  await fetch(`${API}/${id}`, {
-    method: 'PATCH',
+  await fetch(`${API}/${id}?projection=DRAFT`, {
+    method: 'PUT',
     headers: { ...auth, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ listingInfo }),
+    body: JSON.stringify({ id, listingInfo }),
   }),
-  'Patching the listing',
+  'Updating the listing',
 );
-console.log(`✓ Listing patched. Publish status: ${(patched.publishStatus || []).join(', ') || 'unknown'}`);
-if (patched.userReviewMessage) console.log(`  Review message: ${patched.userReviewMessage}`);
-if (patched.itemError) console.log(`  Item errors: ${JSON.stringify(patched.itemError)}`);
+console.log(`✓ Listing updated. Status: ${(patched.status ?? patched.publishStatus ?? []).join(', ') || 'unknown'}`);
+if (patched.statusDetail?.length) console.log(`  Detail: ${patched.statusDetail.join(' ')}`);
+if (patched.itemError?.length) console.log(`  Item errors: ${JSON.stringify(patched.itemError)}`);
+
+const publish = await json(
+  await fetch(`${API}/${id}/publish`, { method: 'POST', headers: { ...auth, 'Content-Length': '0' } }),
+  'Publishing',
+);
+const status = publish.status ?? [];
+if (!status.every((s) => s === 'OK' || s === 'ITEM_PENDING_REVIEW' || s === 'ITEM_UNDER_REVIEW')) {
+  fail(`Publishing returned ${status.join(', ')}: ${(publish.statusDetail ?? []).join(' ')}`);
+}
+console.log(`✓ Published for review (${status.join(', ')})`);
