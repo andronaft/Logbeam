@@ -36,7 +36,7 @@ LOG VIEWER (Ctrl+Shift+L)
 • Press ? to see every keyboard shortcut
 
 LEAKED SECRET DETECTION
-• Flags AWS keys, GitHub / GitLab / Slack / Stripe tokens, Google API keys, JWTs, private keys, passwords in URLs and password=… settings
+• Flags cloud keys, tokens, JWTs, private keys, passwords in URLs and password=… settings
 • One click masks them on screen and in everything you copy
 • "Mask secrets" in the right-click menu cleans up text before you paste it into a chat
 

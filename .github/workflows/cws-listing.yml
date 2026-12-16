@@ -1,0 +1,26 @@
+name: cws-listing
+
+# One-off fixes to the Chrome Web Store listing text, run by hand (workflow_dispatch only).
+# Only its step gets the store secrets; the script uses Node's own modules, so nothing is installed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CWS_EXTENSION_ID: kgjadbnghdgmcafdfgjhgfgcgnnnmcpe
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    environment: stores
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix the listing
+        run: node scripts/cws-fix-listing.mjs
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
