@@ -47,9 +47,12 @@ const auth = { Authorization: `Bearer ${token.access_token}`, 'x-goog-api-versio
 // 2. The new listing texts from docs/store-listing.md
 const doc = readFileSync(new URL('../docs/store-listing.md', import.meta.url), 'utf8');
 function section(name) {
-  const match = doc.match(new RegExp(`## ${name}\n\n([\\s\\S]*?)\n\n## `));
-  if (!match) fail(`docs/store-listing.md has no "## ${name}" section`);
-  return match[1].trim();
+  // Plain-string search: section names contain regex characters like ( )
+  const start = doc.indexOf(`## ${name}\n`);
+  if (start === -1) fail(`docs/store-listing.md has no "## ${name}" section`);
+  const end = doc.indexOf('\n## ', start + 1);
+  if (end === -1) fail(`The "## ${name}" section does not end`);
+  return doc.slice(start + name.length + 4, end).trim();
 }
 const title = section('Name');
 const summary = section('Summary (max 132 characters)');
