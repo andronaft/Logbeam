@@ -46,8 +46,8 @@ const token = await json(
 );
 const auth = { Authorization: `Bearer ${token.access_token}`, 'x-goog-api-version': '2' };
 
-// 2. The live listing
-const item = await json(await fetch(`${API}/${id}`, { headers: auth }), 'Getting the item');
+// 2. The live listing (the API insists on a projection)
+const item = await json(await fetch(`${API}/${id}?projection=DRAFT`, { headers: auth }), 'Getting the item');
 const listingInfo = item.listingInfo;
 if (!listingInfo || !listingInfo.enUS) fail('The item has no English listing info');
 const description = listingInfo.enUS.description || '';
