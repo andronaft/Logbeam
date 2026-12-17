@@ -115,6 +115,20 @@ const ciTestsLog = [
   '2026-10-04T10:00:03.7000000Z ##[endgroup]',
   '2026-10-04T10:00:04.0000000Z ##[error]Process completed with exit code 1.',
 ].join('\n');
+// the same job, with downloads around it and a test that passes when it is tried again
+const noisyLog = [
+  '2026-10-04T10:00:00.0000000Z ##[group]Run npm ci',
+  '2026-10-04T10:00:01.0000000Z npm warn deprecated inflight@1.0.6: This module is not supported',
+  '2026-10-04T10:00:02.0000000Z a2abf6c4d29d: Pull complete',
+  '2026-10-04T10:00:12.3000000Z added 812 packages in 12s',
+  '2026-10-04T10:00:12.4000000Z ##[endgroup]',
+  '2026-10-04T10:01:00.0000000Z ============================= test session starts ==============================',
+  '2026-10-04T10:01:01.0000000Z tests/test_pay.py::test_refund RERUN [ 50%]',
+  '2026-10-04T10:01:02.0000000Z tests/test_pay.py::test_refund PASSED [ 50%]',
+  '2026-10-04T10:01:03.0000000Z tests/test_pay.py::test_charge FAILED [100%]',
+  '2026-10-04T10:04:12.0000000Z deploying with password=hunter2hunter2',
+  '2026-10-04T10:04:13.0000000Z ##[error]Process completed with exit code 1.',
+].join('\n');
 // a GitLab job log: "\e[0Ksection_start:<epoch>:<name>\r\e[0K<header>", timed by the markers; the script fails
 const gitlabLog = [
   `${E}[0Ksection_start:1700000000:prepare_executor\r${E}[0K${E}[36;1mPreparing the "docker" executor${E}[0;m`,
@@ -141,6 +155,7 @@ const plainPages = {
   '/trace.log': traceLog,
   '/actions.log': actionsLog,
   '/ci-tests.log': ciTestsLog,
+  '/noisy.log': noisyLog,
   '/gitlab.log': gitlabLog,
   '/jenkins.log': jenkinsLog,
   '/ansi.log': ansiLog,
@@ -479,6 +494,53 @@ await actions.locator('.search').fill('packages');
 await actions.waitForTimeout(300);
 check('search looks inside closed sections', (await actionsStatus()).startsWith('1 / 14'), await actionsStatus());
 await actions.close();
+
+// ---- CI noise, flaky tests, elapsed time, masked Compare -----------------------------------------
+const noisy = await context.newPage();
+watch(noisy);
+await noisy.goto(`${base}/noisy.log`);
+await noisy.addScriptTag({ path: path.join(dist, 'logViewer.js') });
+await noisy.waitForSelector('.row');
+const noisyStatus = () => noisy.locator('.status').textContent();
+check('the only step failed, so it starts open', (await noisyStatus()) === '11 / 11 lines', await noisyStatus());
+const noiseToggle = noisy.locator('.toggle', { hasText: 'Hide CI noise' });
+check('the noise button counts the lines', (await noiseToggle.textContent()) === 'Hide CI noise 2');
+await noiseToggle.click();
+check(
+  'Hide CI noise takes them out and says so',
+  (await noisyStatus()) === '9 / 11 lines · 2 lines hidden' && (await noisy.locator('.row[data-number="2"]').count()) === 0,
+  await noisyStatus(),
+);
+check('the address keeps it', noisy.url().endsWith('#noise=0'), noisy.url());
+await noiseToggle.click();
+check('…and a second click brings them back', (await noisyStatus()) === '11 / 11 lines', await noisyStatus());
+const flakyToggle = noisy.locator('.toggle', { hasText: 'Tests ✖' });
+check('Tests counts failed and flaky apart', (await flakyToggle.textContent()) === 'Tests ✖ 1 ↻ 1');
+await flakyToggle.click();
+check(
+  'the Tests panel lists the flaky test under the failed one',
+  (await noisy.locator('.tests .test-item .sample').allTextContents()).join(' | ') === 'test_charge | test_refund' &&
+    (await noisy.locator('.tests .flaky-head').textContent()) === '↻ 1 flaky test: passed on a retry',
+  await noisy.locator('.tests').textContent(),
+);
+const noisyWhy = await noisy.locator('.failure').innerText();
+check('a flaky test is not why it failed', noisyWhy.includes('test_charge') && !noisyWhy.includes('test_refund'), noisyWhy);
+await noisy.locator('.toggle', { hasText: 'Elapsed' }).click();
+check(
+  'Elapsed shows the time since the start',
+  (await noisy.locator('.row[data-number="4"] .elapsed').textContent()) === '+12.3s' &&
+    (await noisy.locator('.row[data-number="10"] .elapsed').textContent()) === '+4:12',
+);
+const forCompare = () => noisy.evaluate(() => window.__logbeamLog());
+check('Compare gets the log as it is', (await forCompare()) === noisyLog);
+await noisy.locator('.toggle', { hasText: 'Mask' }).click();
+check(
+  'Compare gets a masked log with Mask on',
+  (await forCompare()) === noisyLog.replace('hunter2hunter2', '********'),
+  (await forCompare()).split('\n')[9],
+);
+await noisy.screenshot({ path: path.join(tmpdir(), 'logbeam-noisy.png') });
+await noisy.close();
 
 // ---- failed tests -----------------------------------------------------------------------------
 const ciTests = await context.newPage();

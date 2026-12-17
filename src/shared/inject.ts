@@ -101,8 +101,8 @@ export async function readTextForCompare(tabId: number, frameId?: number): Promi
         }
         const selection = getSelection()?.toString();
         if (selection) return selection;
-        const viewer = (window as unknown as { __logbeamLogText?: string }).__logbeamLogText;
-        return viewer ?? document.body?.innerText ?? '';
+        const viewer = (window as unknown as { __logbeamLog?: () => string }).__logbeamLog;
+        return viewer?.() ?? document.body?.innerText ?? '';
       },
     });
     return typeof result?.result === 'string' ? result.result : null;

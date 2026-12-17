@@ -4,6 +4,7 @@ import { isAutoOpen, setAutoOpen } from '../shared/autoOpen';
 import {
   DarkResult,
   isDarkForTab,
+  clearPending,
   markPending,
   originPattern,
   releaseSiteIfUnused,
@@ -86,10 +87,15 @@ async function setupSite(): Promise<void> {
    * (a user gesture, so before any await) and resolves at once if already granted; it is
    * removed only when neither feature needs it any more.
    */
-  const requestSite = (feature: 'dark' | 'auto-open') => {
+  const requestSite = async (feature: 'dark' | 'auto-open') => {
     const request = chrome.permissions.request({ origins: [pattern!] });
-    void markPending(tab, feature);
-    return request;
+    const marked = markPending(tab, feature);
+    const granted = await request;
+    if (!granted) {
+      await marked;
+      await clearPending();
+    }
+    return granted;
   };
 
   remember.addEventListener('change', async () => {

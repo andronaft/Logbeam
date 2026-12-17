@@ -98,7 +98,8 @@ export function whyItFailed(lines: LogLine[], groups: LogGroup[], report: TestRe
     where: test.where,
     line: test.line,
   }));
-  const testLines = new Set(tests.map((test) => test.line));
+  // a test that passed on a retry is not the cause either
+  const testLines = new Set([...tests, ...report.flaky].map((test) => test.line));
 
   let exit: FailureCard['exit'] = null;
   for (const line of lines) {

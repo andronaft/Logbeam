@@ -10,6 +10,8 @@ export interface CustomSecret {
 export interface ViewPrefs {
   collapse: boolean;
   showGaps: boolean;
+  /** The time since the start of the log in front of each entry. */
+  showElapsed: boolean;
   showTimeline: boolean;
   maskSecrets: boolean;
   /** Lines of context around search matches. */
@@ -44,7 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timeMode: 'utc',
   customLevels: [],
   theme: 'auto',
-  view: { collapse: false, showGaps: true, showTimeline: true, maskSecrets: false, context: 0 },
+  view: { collapse: false, showGaps: true, showElapsed: false, showTimeline: true, maskSecrets: false, context: 0 },
   hintViews: 0,
 };
 

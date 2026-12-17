@@ -1361,5 +1361,38 @@
   },
   "failureMoreTests": {
     "message": "і ще {n}"
+  },
+  "viewerNoise": {
+    "message": "Сховати шум CI"
+  },
+  "viewerNoiseTitle": {
+    "message": "Сховати перебіг завантажень, шари образів і повідомлення про застарілі пакети від npm, pip, Maven, Docker, apt…"
+  },
+  "viewerShowNoise": {
+    "message": "Показати шум CI"
+  },
+  "viewerElapsed": {
+    "message": "Від початку"
+  },
+  "viewerElapsedTitle": {
+    "message": "Показувати, через скільки часу від початку лога з’явився кожен запис, наприклад +4:12"
+  },
+  "viewerElapsedFact": {
+    "message": "{time} від початку"
+  },
+  "viewerFlakyTitle": {
+    "message": "Спершу вони впали, тож ненадійні, але завдання впало не через них"
+  },
+  "viewerFlakyTests_one": {
+    "message": "{n} нестабільний тест: пройшов з повторної спроби"
+  },
+  "viewerFlakyTests_few": {
+    "message": "{n} нестабільні тести: пройшли з повторної спроби"
+  },
+  "viewerFlakyTests_many": {
+    "message": "{n} нестабільних тестів: пройшли з повторної спроби"
+  },
+  "viewerFlakyTests_other": {
+    "message": "{n} нестабільного тесту: пройшли з повторної спроби"
   }
 }

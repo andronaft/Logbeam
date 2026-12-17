@@ -8,6 +8,7 @@
  *   #L120&levels=ERROR,WARN&q=payments      a line and filters
  *   #q=timeout&re=1&from=1700000000000&to=1700000600000&pods=api-6f9c
  *   #mute=12,480                            lines like line 12 and like line 480 are hidden
+ *   #noise=0                                download progress and the like are hidden
  *
  * Anything else after # (a page's own anchor) is not a view and is left alone.
  */
@@ -34,6 +35,8 @@ export interface ViewLink {
   hiddenPods: string[] | null;
   /** Lines like these (by line number) are hidden: "Hide lines like this". */
   mutes: number[] | null;
+  /** Download progress and package-manager chatter are hidden: "CI noise". */
+  hideNoise: boolean;
 }
 
 export const EMPTY_VIEW: ViewLink = {
@@ -47,6 +50,7 @@ export const EMPTY_VIEW: ViewLink = {
   pods: null,
   hiddenPods: null,
   mutes: null,
+  hideNoise: false,
 };
 
 const LINES = /^L(\d{1,9})(?:-L?(\d{1,9}))?$/;
@@ -135,6 +139,9 @@ export function parseViewLink(hash: string): ViewLink | null {
           .map(Number)
           .filter((n) => n > 0);
         break;
+      case 'noise':
+        view.hideNoise = value === '0';
+        break;
       default:
         // a key from a newer version: skipped, so the rest of the link still works
         continue;
@@ -163,5 +170,6 @@ export function formatViewLink(view: ViewLink): string {
   if (view.pods) parts.push(`pods=${view.pods.map(encode).join(',')}`);
   else if (view.hiddenPods?.length) parts.push(`hide=${view.hiddenPods.map(encode).join(',')}`);
   if (view.mutes?.length) parts.push(`mute=${view.mutes.join(',')}`);
+  if (view.hideNoise) parts.push('noise=0');
   return parts.length ? `#${parts.join('&')}` : '';
 }

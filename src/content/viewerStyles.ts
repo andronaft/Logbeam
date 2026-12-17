@@ -183,6 +183,10 @@ select.toggle { padding: 3px 6px; }
 }
 .gap.off { width: 10px; padding: 0; }
 .gap.big { color: var(--warn); font-weight: 600; }
+.elapsed {
+  flex: none; min-width: 62px; padding-right: 10px; text-align: right; color: var(--muted); font-size: 11px;
+  font-variant-numeric: tabular-nums; user-select: none;
+}
 .txt { padding-right: 24px; }
 .row.lvl-ERROR .txt { color: var(--error); }
 .row.lvl-ERROR { background: var(--error-row); }
@@ -335,6 +339,8 @@ select.toggle { padding: 3px 6px; }
 .test-item .n { color: var(--muted); font-weight: 400; }
 .test-item .reason { color: var(--muted); }
 .test-totals { margin-left: auto; }
+.flaky-head { margin-top: 6px; }
+.group-item.flaky .sample { color: var(--warn); }
 .toggle.group-chip {
   color: var(--error); border-color: var(--error);
   background: var(--error-row); background: color-mix(in srgb, var(--error) 14%, var(--bg-alt));

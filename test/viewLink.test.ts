@@ -115,6 +115,7 @@ describe('formatViewLink', () => {
       timeRange: [1700000000000, 1700000600000],
       pods: ['pod/payments-7d9f8-x2k4p/app', 'weird,name & co'],
       mutes: [3, 120],
+      hideNoise: true,
     });
     const hash = formatViewLink(full);
     expect(hash).not.toMatch(/[\s"<>()']/);

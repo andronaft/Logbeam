@@ -4,6 +4,15 @@
 
 ### Added
 
+- **Hide CI noise.** One button takes out the lines that package managers and Docker print while they download things:
+  `npm warn deprecated`, image layers, Maven and pip downloads, apt, cargo, `git fetch` progress. The button says how
+  many there are and only shows when there are some. An error or a line with a secret is never hidden, and the link to
+  the view keeps it (`#noise=0`).
+- **Flaky tests.** A test that failed and then passed when the same run tried it again (pytest reruns, Go, Gradle's
+  test-retry, Maven's `Flakes:`) is listed apart, **Tests ✖ 2 ↻ 1**, and is not named in "Why it failed". A pass in
+  another pytest session, Go package or Gradle task doesn't count: there the test is still failed.
+- **Elapsed time.** **Elapsed** shows how long after the start of the log each entry was written (`+12.3s`, `+4:12`),
+  and the line details say it too. The choice is kept for the next log.
 - **The popup leads with the log.** On a page that looks like a log, the first button is **Open this log**, with
   “open logs on this site automatically” under it. On any other page the text tools come first. A page with no
   levels and no times says so, with a way back to the original page. **Gaps** is **Pauses**, **Raw** is
@@ -54,6 +63,10 @@
 
 ### Security
 
+- **Compare gets masked text when Mask is on**, from its button and from the right-click menu. It used to get the
+  original log, secrets included.
+- **A declined site permission is forgotten.** Declining "Remember for this site" left the request waiting, and
+  allowing the same site later for something else finished the old one too.
 - **Mask now covers every place a secret was still shown or copied** (found in a security review):
   - the bookmark Report copied the body of a private key line by line;
   - field statistics, JSON table cells (and their tooltips), the CSV export and error-group samples showed a

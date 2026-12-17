@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findFailedTests } from '../src/lib/tests';
 import { findGroups, groupErrors, lineIds } from '../src/lib/insights';
 import { parseLog, signature } from '../src/lib/logs';
+import { findNoise } from '../src/lib/noise';
 import { findSecrets, maskSecrets } from '../src/lib/secrets';
 import { parseQuery, plainFields } from '../src/lib/fields';
 import { parseAnsi } from '../src/lib/ansi';
@@ -37,6 +38,9 @@ const PIECES = [
   '[a',
   '\u001b[31m',
   '\t',
+  ' > a',
+  '::a',
+  'a.py::',
 ];
 
 const PREFIXES = [
@@ -56,6 +60,13 @@ const PREFIXES = [
   '##[group]',
   'FAILED tests/test_a.py::',
   '--- FAIL: ',
+  '--- PASS: ',
+  'ok ',
+  'tests/test_a.py::',
+  '[gw0] RERUN tests/test_a.py::',
+  'com.acme.PayTest > ',
+  'warning ',
+  '[INFO] Downloading from ',
   '{"level":"error","msg":"',
 ];
 
@@ -74,6 +85,7 @@ const WORK: Record<string, Work> = {
     signature(line);
   },
   findFailedTests: (line) => findFailedTests(parseLog(line)),
+  findNoise: (line) => findNoise(parseLog(line), new Set()),
   fields: (line) => {
     plainFields(line);
     parseQuery(line);

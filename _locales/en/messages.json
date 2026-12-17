@@ -1217,5 +1217,32 @@
   },
   "failureMoreTests": {
     "message": "and {n} more"
+  },
+  "viewerNoise": {
+    "message": "Hide CI noise"
+  },
+  "viewerNoiseTitle": {
+    "message": "Hide download progress, image layers and deprecation notices of npm, pip, Maven, Docker, apt…"
+  },
+  "viewerShowNoise": {
+    "message": "Show the CI noise"
+  },
+  "viewerElapsed": {
+    "message": "Elapsed"
+  },
+  "viewerElapsedTitle": {
+    "message": "Show how long after the start of the log each entry was written, e.g. +4:12"
+  },
+  "viewerElapsedFact": {
+    "message": "{time} from the start"
+  },
+  "viewerFlakyTitle": {
+    "message": "They failed first, so they are unreliable, but they are not why the job failed"
+  },
+  "viewerFlakyTests_one": {
+    "message": "{n} flaky test: passed on a retry"
+  },
+  "viewerFlakyTests_other": {
+    "message": "{n} flaky tests: passed on a retry"
   }
 }
