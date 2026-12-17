@@ -79,6 +79,11 @@ piped to a file…) with **Ctrl+Shift+L** (**⌃⇧L** on Mac) or from the popup
   they failed, the first one marked, with the assertion message; click one to go to its line
 - **Why it failed**: on a CI log, a bar names the failed step, the exit code, the first test and the first
   error. Click one to go there (`f` walks them). **Copy for PR** pastes that as Markdown, with secrets masked
+- **Flaky tests** apart (`Tests ✖ 2 ↻ 1`): a test that failed and then passed on a retry (pytest, Go, Gradle, Maven)
+  is not listed as the reason the job failed
+- **Hide CI noise**: one button takes out download progress, image layers and deprecation notices of npm, pip,
+  Maven, Docker, apt and others; errors always stay
+- **Elapsed time**: `+4:12` since the start of the log in front of each entry
 - **ANSI colours** from CI and Docker logs, **your own level words** (`ALERT` → ERROR), and a **light theme**
 - **Compare** this log with another one, e.g. a passing and a failing CI run, with the **new errors** listed
   first (see below)
@@ -243,6 +248,8 @@ src/
 │   ├── fields.ts        field filters: level=error duration>1.5s
 │   ├── insights.ts      bookmark reports, field statistics and percentiles, error groups, JSON table
 │   ├── tests.ts         failed tests of pytest, Jest, Vitest, Go, Maven, Gradle and RSpec in a CI log
+│   ├── flaky.ts         tests that failed and then passed on a retry
+│   ├── noise.ts         download progress and package-manager chatter (Hide CI noise)
 │   ├── failure.ts       why a CI log failed, and the Markdown to paste into a pull request
 │   ├── diff.ts          line and JSON diff for Compare
 │   ├── secrets.ts       credential detection and masking

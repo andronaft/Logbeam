@@ -217,16 +217,25 @@ export type SiteFeature = 'dark' | 'auto-open';
 export async function markPending(tab: chrome.tabs.Tab, feature: SiteFeature): Promise<void> {
   const pattern = originPattern(tab.url);
   if (pattern && tab.id !== undefined) {
-    await chrome.storage.session.set({ [PENDING_KEY]: { pattern, tabId: tab.id, feature } });
+    await chrome.storage.session.set({ [PENDING_KEY]: { pattern, tabId: tab.id, feature, at: Date.now() } });
   }
 }
+
+/** The permission was declined: a later grant for the same site must not finish the old request. */
+export async function clearPending(): Promise<void> {
+  await chrome.storage.session.remove(PENDING_KEY);
+}
+
+/** Nobody looks at a permission prompt for longer; an older request was declined with the popup closed. */
+const PENDING_MS = 5 * 60_000;
 
 /** Finishes a request started in the popup, once the permission has been granted. */
 export async function completePending(apply: (feature: SiteFeature, tab: chrome.tabs.Tab) => Promise<unknown>): Promise<void> {
   const data = await chrome.storage.session.get(PENDING_KEY);
-  const pending = data[PENDING_KEY] as { pattern: string; tabId: number; feature: SiteFeature } | undefined;
+  const pending = data[PENDING_KEY] as { pattern: string; tabId: number; feature: SiteFeature; at: number } | undefined;
   if (!pending || !(await hasPermission(pending.pattern))) return;
-  await chrome.storage.session.remove(PENDING_KEY);
+  await clearPending();
+  if (Date.now() - pending.at > PENDING_MS) return;
   try {
     const tab = await chrome.tabs.get(pending.tabId);
     if (originPattern(tab.url) === pending.pattern) {

@@ -357,18 +357,18 @@ Failures:
 ===== FAILURES =====
 ____ not a test ____
 Tests run: abc`;
-    expect(report(text)).toEqual({ failed: [], totals: null });
+    expect(report(text)).toEqual({ failed: [], flaky: [], totals: null });
   });
 
   it('finds nothing in an empty log or a log of passing tests', () => {
-    expect(report('')).toEqual({ failed: [], totals: null });
+    expect(report('')).toEqual({ failed: [], flaky: [], totals: null });
     const passing = `PASS src/pay.test.ts
 Tests:       12 passed, 12 total
 --- PASS: TestCharge (0.02s)
 ok  	github.com/acme/shop/pay	0.031s
 [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
 ========================= 12 passed in 0.10s ==========================`;
-    expect(report(passing)).toEqual({ failed: [], totals: null });
+    expect(report(passing)).toEqual({ failed: [], flaky: [], totals: null });
   });
 
   it('reads a 100k line CI log quickly', () => {

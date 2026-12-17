@@ -23,6 +23,10 @@ export interface State {
   context: number;
   collapse: boolean;
   showGaps: boolean;
+  /** The time since the start of the log in front of each entry. */
+  showElapsed: boolean;
+  /** Download progress and the like are hidden (lib/noise.ts). */
+  hideNoise: boolean;
   maskSecrets: boolean;
   showTimeline: boolean;
   /** Why the current search can't run (invalid or too slow regex); empty when it's fine. */

@@ -1,3 +1,4 @@
+import { findFlaky } from './flaky';
 import { LogLine, splitSource } from './logs';
 
 export type TestRunner = 'pytest' | 'jest' | 'vitest' | 'go' | 'maven' | 'gradle' | 'rspec';
@@ -24,6 +25,8 @@ export interface TestTotals {
 export interface TestReport {
   /** In the order they failed: the first one is often the cause of the ones after it. */
   failed: FailedTest[];
+  /** Failed, then passed when the same run tried them again: not why the job failed. */
+  flaky: FailedTest[];
   totals: TestTotals | null;
 }
 
@@ -36,8 +39,8 @@ const CI_TIME = /^(?:\[?\d{4}-\d{2}-\d{2}T[\d:.]+Z\]?\s|\d{2}:\d{2}:\d{2}(?:[.,]
 
 // pytest: "FAILED tests/test_pay.py::test_refund - AssertionError: …" (short summary, also "ERROR" for a
 // failed setup) and "tests/test_pay.py::test_refund FAILED [ 50%]" (-v)
-const PYTEST_SUMMARY = /^(?:FAILED|ERROR) (\S+?\.py::\S+(?:\[[^\]]*\])?)(?: - (.*))?$/;
-const PYTEST_VERBOSE = /^(\S+?\.py::\S+(?:\[[^\]]*\])?) (?:FAILED|ERROR)\b/;
+const PYTEST_SUMMARY = /^(?:FAILED|ERROR) ([^\s:]+\.py::[^\s[]+(?:\[.*?\])?)(?: - (.*))?$/;
+const PYTEST_VERBOSE = /^([^\s:]+\.py::[^\s[]+(?:\[.*?\])?) (?:FAILED|ERROR)\b/;
 // "=== FAILURES ===" opens the section of "___ test_refund ___" headers; the next "=== … ===" closes it
 const PYTEST_SECTION = /^={3,} ?(.*?) ?={3,}$/;
 const PYTEST_HEADER = /^_{3,} (.+?) _{3,}$/;
@@ -405,14 +408,39 @@ export function findFailedTests(lines: LogLine[]): TestReport {
   for (const [file, { line, tests }] of jestFiles) {
     if (tests === 0) add({ runner: 'jest', key: `jest:${file}:`, name: file, where: null, line, reason: '' });
   }
+  // tests that passed on a retry leave the list of failures; some runners name them only there
+  const flakyEntries: Entry[] = [];
+  for (const { key, at } of findFlaky(texts.length, texts.at)) {
+    const [runner, name] = [key.slice(0, key.indexOf(':')) as TestRunner, key.slice(key.indexOf(':') + 1)];
+    const file = runner === 'pytest' ? name.indexOf('.py::') + 3 : -1;
+    flakyEntries.push(
+      byKey.get(key) ?? {
+        runner,
+        key,
+        name: file > 0 ? name.slice(file + 2) : name,
+        where: file > 0 ? name.slice(0, file) : null,
+        line: lines[at].number,
+        reason: '',
+      },
+    );
+  }
+  const flakyKeys = new Set(flakyEntries.map((e) => e.key));
+
   // a Go test fails when one of its subtests does: the subtest says more
-  const goNames = entries.filter((e) => e.runner === 'go').map((e) => e.name);
-  const failedTests = entries
-    .filter((e) => !(e.runner === 'go' && goNames.some((n) => n.startsWith(`${e.name}/`))))
-    .filter((e) => !e.key.startsWith('pytest-header:') || e.traceback)
-    .sort((a, b) => a.line - b.line)
-    .map(({ runner, name, where, line, reason }) => ({ runner, name, where, line, reason }));
-  return { failed: failedTests, totals: hasTotals && failedTests.length > 0 ? { failed, total } : null };
+  const listed = (found: Entry[]): FailedTest[] => {
+    const goNames = found.filter((e) => e.runner === 'go').map((e) => e.name);
+    return found
+      .filter((e) => !(e.runner === 'go' && goNames.some((n) => n.startsWith(`${e.name}/`))))
+      .filter((e) => !e.key.startsWith('pytest-header:') || e.traceback)
+      .sort((a, b) => a.line - b.line)
+      .map(({ runner, name, where, line, reason }) => ({ runner, name, where, line, reason }));
+  };
+  const failedTests = listed(entries.filter((e) => !flakyKeys.has(e.key)));
+  return {
+    failed: failedTests,
+    flaky: listed(flakyEntries),
+    totals: hasTotals && failedTests.length > 0 ? { failed, total } : null,
+  };
 }
 
 /** `com.acme.PayTest.refund` → `PayTest.refund`. */

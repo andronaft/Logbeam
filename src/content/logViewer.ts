@@ -16,6 +16,9 @@ import {
   splitLines,
   splitSource,
 } from '../lib/logs';
+import { formatElapsed, logStart } from '../lib/elapsed';
+import { maskLog } from '../lib/maskLog';
+import { findNoise } from '../lib/noise';
 import { Mute, countKind, hideMuted, makeMute, muteKey } from '../lib/mute';
 import {
   Bookmark,
@@ -139,8 +142,6 @@ async function showViewer(load: LoadLog, name?: string, fromFile = false): Promi
   );
 
   const { text, notice } = await load(label, bar);
-  // the page is about to be replaced; "Compare…" in the context menu reads the log from here
-  (window as unknown as { __logbeamLogText?: string }).__logbeamLogText = text;
   const settings = await loadSettings();
   applyTheme(settings.theme);
   const parseOptions = { customLevels: settings.customLevels };
@@ -240,6 +241,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     context: options.view.context,
     collapse: options.view.collapse,
     showGaps: options.view.showGaps,
+    showElapsed: options.view.showElapsed,
+    hideNoise: false,
     maskSecrets: options.view.maskSecrets,
     searchError: '',
     showTimeline: timeline !== null && options.view.showTimeline,
@@ -255,6 +258,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     table: null,
   };
   let times = entryTimes(allLines);
+  let startTime = logStart(times);
   const sources = [...new Set(allLines.map((l) => l.source).filter((s): s is string => s !== null))];
   /** The pods that have a chip to switch them off with. */
   const chipSources = sources.slice(0, MAX_SOURCES);
@@ -276,6 +280,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   // and the ones the CI shows open
   let groups = findGroups(allLines);
   let groupByStart = new Map(groups.map((g) => [g.start, g]));
+  // download progress and the like, hidden with one button
+  let noise = findNoise(allLines, groupByStart);
   const startsOpen = (g: LogGroup) => g.failed || g.collapsed === false;
   const openGroups = new Set(groups.filter(startsOpen).map((g) => g.start));
 
@@ -323,6 +329,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     const view: ViewPrefs = {
       collapse: state.collapse,
       showGaps: state.showGaps,
+      showElapsed: timeline === null ? options.view.showElapsed : state.showElapsed,
       // a log without times has no timeline to show or hide: keep what was saved
       showTimeline: timeline === null ? options.view.showTimeline : state.showTimeline,
       maskSecrets: state.maskSecrets,
@@ -401,6 +408,27 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     () => (state.showGaps = !state.showGaps),
     true,
   );
+  const elapsedToggle = toggleButton(
+    t('viewerElapsed', 'Elapsed'),
+    t('viewerElapsedTitle', 'Show how long after the start of the log each entry was written, e.g. +4:12'),
+    state.showElapsed,
+    () => (state.showElapsed = !state.showElapsed),
+    true,
+  );
+  elapsedToggle.hidden = timeline === null;
+  // not remembered: a log that opens with lines missing would be a surprise
+  const noiseToggle = toggleButton(
+    '',
+    t('viewerNoiseTitle', 'Hide download progress, image layers and deprecation notices of npm, pip, Maven, Docker, apt…'),
+    false,
+    () => (state.hideNoise = !state.hideNoise),
+  );
+  noiseToggle.removeAttribute('aria-label');
+  const showNoiseCount = () => {
+    noiseToggle.textContent = `${t('viewerNoise', 'Hide CI noise')} ${noise.size.toLocaleString()}`;
+    noiseToggle.hidden = noise.size === 0;
+  };
+  showNoiseCount();
   const timelineToggle = toggleButton(
     t('viewerTimeline', 'Timeline'),
     t('viewerTimelineTitle', 'Errors and warnings over time'),
@@ -536,8 +564,13 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     ),
   });
   const showTestCount = () => {
-    testsButton.textContent = `${t('viewerTests', 'Tests')} ✖ ${testReport.failed.length}`;
-    testsButton.hidden = testReport.failed.length === 0;
+    const { failed, flaky } = testReport;
+    testsButton.textContent = [
+      t('viewerTests', 'Tests'),
+      ...(failed.length > 0 ? [`✖ ${failed.length}`] : []),
+      ...(flaky.length > 0 ? [`↻ ${flaky.length}`] : []),
+    ].join(' ');
+    testsButton.hidden = failed.length + flaky.length === 0;
   };
   showTestCount();
   const tableToggle = el(
@@ -637,7 +670,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
       chip('UNKNOWN', t('viewerOtherLevel', 'Other')),
     ),
     tgroup('find', search, highlightButton, regexToggle, caseToggle, contextSelect),
-    tgroup('view', collapseToggle, gapsToggle, timelineToggle, tableToggle, timeButton),
+    tgroup('view', collapseToggle, noiseToggle, gapsToggle, elapsedToggle, timelineToggle, tableToggle, timeButton),
     tgroup('jump', secretsGroup, nextError, groupsButton, testsButton, sectionsButton, bookmarksButton, reportButton),
     tgroup(
       'actions',
@@ -759,6 +792,11 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     return line.secretBlock ? '****' : maskSecrets(text);
   };
 
+  /** The log as it may leave the viewer: with Mask on, Compare gets no secret either. */
+  const logText = () => (state.maskSecrets ? maskLog(followedText, allLines) : followedText);
+  // "Compare…" in the context menu reads the log from here (see readTextForCompare)
+  (window as unknown as { __logbeamLog?: () => string }).__logbeamLog = logText;
+
   async function copy(text: string, message: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
@@ -803,6 +841,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
       pods: listShown ? shownPods : null,
       hiddenPods: listShown ? null : hiddenPods,
       mutes: state.mutes.length > 0 ? state.mutes.map((mute) => mute.line) : null,
+      hideNoise: state.hideNoise,
     };
   }
 
@@ -896,6 +935,9 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     const facts: Child[] = [t('viewerLineNumber', 'Line {n}', { n: line.number })];
     if (line.level) facts.push(' · ', el('b', { className: `lvl-${line.level}` }, line.level));
     if (line.time !== null) facts.push(` · ${formatTime(line.time, state.timeMode)}`);
+    if (line.time !== null && startTime !== null && line.time > startTime) {
+      facts.push(` · ${t('viewerElapsedFact', '{time} from the start', { time: formatElapsed(line.time - startTime) })}`);
+    }
     if (line.gap !== null) facts.push(` · ${t('viewerGapAfter', '{gap} after previous entry', { gap: formatGap(line.gap) })}`);
     if (line.secret) facts.push(' · ', el('b', { className: 'secret-note' }, `🔑 ${t('viewerHasSecret', 'contains a secret')}`));
 
@@ -1354,12 +1396,15 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     for (const line of added) allLines.push(line);
     rowCache.length = 0;
     times = entryTimes(allLines);
+    startTime = logStart(times);
     counts = countByLevel(allLines);
     secretCount = allLines.filter((l) => l.secret).length;
     timeline = buildTimeline(allLines);
     // a group that was still being written may have ended or got errors; new ones start folded
     groups = findGroups(allLines);
     groupByStart = new Map(groups.map((g) => [g.start, g]));
+    noise = findNoise(allLines, groupByStart);
+    showNoiseCount();
     for (const group of groups) if (startsOpen(group) && group.start > offset) openGroups.add(group.start);
     sectionsButton.hidden = groups.length === 0;
     testReport = findFailedTests(allLines);
@@ -1377,7 +1422,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     }
     secretsButton.textContent = `🔑 ${secretCount}`;
     secretsGroup.hidden = secretCount === 0;
-    timelineToggle.hidden = timeline === null;
+    timelineToggle.hidden = elapsedToggle.hidden = timeline === null;
     drawTimeline();
     if (!groupsPanel.hidden) renderGroups();
     // keep the inspector as it is: a note being typed keeps its focus, field statistics stay open
@@ -1416,7 +1461,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   rawButton.addEventListener('click', () => location.reload());
   compareButton.addEventListener('click', async () => {
     try {
-      const side = await chrome.runtime.sendMessage({ type: COMPARE_ADD, text: options.text, name: options.title });
+      const side = await chrome.runtime.sendMessage({ type: COMPARE_ADD, text: logText(), name: options.title });
       if (side === 'left') showToast(t('viewerAddedAsBefore', 'Added as “Before”. Open the other log and press Compare there.'));
       // the background couldn't keep it: storage for Compare holds about 10 MB
       else if (side !== 'right') showToast(t('viewerCompareTooBig', 'This log is too big to compare (over about 10 MB)'));
@@ -1706,6 +1751,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
       view.pods !== null ||
       (view.hiddenPods?.length ?? 0) > 0 ||
       (view.mutes?.length ?? 0) > 0 ||
+      view.hideNoise ||
       state.group !== null;
     if (!filtered) {
       showToast(t('viewerNothingFiltered', 'All the lines are shown already'));
@@ -1722,6 +1768,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     state.timeRange = null;
     state.group = null;
     state.mutes = [];
+    state.hideNoise = false;
+    setPressed(noiseToggle, false);
     state.hiddenSources.clear();
     for (const button of sourceButtons) setPressed(button, true);
     void refresh().then(showSelection);
@@ -1877,6 +1925,9 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     if (state.hiddenSources.size > 0) base = base.filter((l) => l.source === null || !state.hiddenSources.has(l.source));
     const muted = hideMuted(base, new Set(state.mutes.map((mute) => mute.key)), kindOf);
     base = muted.lines;
+    const beforeNoise = base.length;
+    if (state.hideNoise && noise.size > 0) base = base.filter((l) => !noise.has(l.number));
+    const hiddenLines = muted.hidden + beforeNoise - base.length;
     if (state.group) {
       // the group's error lines with their stack traces and the lines that take their level
       const heads = state.group.lines;
@@ -1913,7 +1964,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
         total: allLines.length.toLocaleString(),
       }) +
         conditionNote +
-        (muted.hidden > 0 ? ` · ${tn('viewerHiddenNote', muted.hidden, '{n} line hidden', '{n} lines hidden')}` : '');
+        (hiddenLines > 0 ? ` · ${tn('viewerHiddenNote', hiddenLines, '{n} line hidden', '{n} lines hidden')}` : '');
     syncAddress();
     renderSubbar();
     if (!how.keepInspector || inspector.hidden || !visible.some((l) => l.number === state.selected)) renderInspector();
@@ -1953,6 +2004,13 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
           else state.levels.add(key as Level);
           setPressed(entry![0], true);
         }
+        void refresh();
+      });
+    }
+    if (state.hideNoise && noise.size > 0) {
+      action(t('viewerShowNoise', 'Show the CI noise'), () => {
+        state.hideNoise = false;
+        setPressed(noiseToggle, false);
         void refresh();
       });
     }
@@ -1998,6 +2056,10 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
           if (line.gap >= 10_000) gap.classList.add('big');
         }
         const txt = el('span', { className: 'txt' });
+        const elapsed = state.showElapsed && startTime !== null ? [el('span', { className: 'elapsed' })] : [];
+        if (elapsed.length > 0 && line.time !== null && !line.continuation) {
+          elapsed[0].textContent = formatElapsed(line.time - startTime!);
+        }
         const group = groupByStart.get(line.number);
         if (group) {
           const open = openGroups.has(group.start);
@@ -2044,7 +2106,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
         } else {
           appendText(txt, line, ROW_TEXT_LIMIT);
         }
-        row.append(el('span', { className: 'ln', title: lineLinkTitle }, String(line.number)), gap, txt);
+        row.append(el('span', { className: 'ln', title: lineLinkTitle }, String(line.number)), gap, ...elapsed, txt);
         return row;
       }),
     );
@@ -2079,6 +2141,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
         setPressed(button, !hidden);
       });
     }
+    state.hideNoise = link.hideNoise;
+    setPressed(noiseToggle, link.hideNoise);
     for (const number of link.mutes ?? []) {
       if (number > allLines.length) continue;
       const mute = makeMute(entryHead(number));
