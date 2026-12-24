@@ -249,6 +249,47 @@ export function diffErrors(before: LogLine[], after: LogLine[]): ErrorDiff {
   };
 }
 
+export interface ErrorSplit extends ErrorDiff {
+  /** Kinds of error on both sides that come at least twice as often after the split; `group` is the part after it. */
+  louder: { group: ErrorGroup; before: number }[];
+}
+
+/** Fewer than this after the split is chance, not a trend. */
+const MIN_LOUDER = 3;
+
+/**
+ * What changed at a line of one log, e.g. where a deploy started: the errors that are new after it, the ones
+ * that got more frequent and the ones that stopped. `times` has the time of each line's entry (NaN for
+ * none) and `head` is the index of the entry to split at. With times the split is by time, so pods' logs
+ * printed one after another are each split at that moment.
+ */
+export function splitErrors(lines: LogLine[], times: ArrayLike<number>, head: number): ErrorSplit {
+  const at = times[head];
+  const timed = !Number.isNaN(at);
+  const before: LogLine[] = [];
+  const after: LogLine[] = [];
+  let start = at;
+  let end = at;
+  for (let i = 0; i < lines.length; i++) {
+    const time = times[i];
+    if (time < start) start = time;
+    if (time > end) end = time;
+    // entries of the same second as the split go by their place in the log
+    const isAfter = timed && time !== at ? time > at : i >= head;
+    (isAfter ? after : before).push(lines[i]);
+  }
+  const diff = diffErrors(before, after);
+  // how often, not how many: ten minutes after the deploy against two hours before it
+  const spanBefore = timed && start < at && end > at ? at - start : before.length;
+  const spanAfter = timed && start < at && end > at ? end - at : after.length;
+  const counts = new Map(groupErrors(before).map((group) => [group.key, group.count]));
+  const louder = groupErrors(after)
+    .filter((group) => counts.has(group.key))
+    .map((group) => ({ group, before: counts.get(group.key)! }))
+    .filter(({ group, before: count }) => group.count >= MIN_LOUDER && group.count * spanBefore >= 2 * count * spanAfter);
+  return { ...diff, louder };
+}
+
 // ---- following one request ---------------------------------------------------------------
 
 export interface LineId {

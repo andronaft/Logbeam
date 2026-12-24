@@ -79,11 +79,16 @@ piped to a file…) with **Ctrl+Shift+L** (**⌃⇧L** on Mac) or from the popup
   they failed, the first one marked, with the assertion message; click one to go to its line
 - **Why it failed**: on a CI log, a bar names the failed step, the exit code, the first test and the first
   error. Click one to go there (`f` walks them). **Copy for PR** pastes that as Markdown, with secrets masked
+- **Problems by file**: what TypeScript, ESLint, gcc, Go, Rust, Java, Maven, Kotlin, .NET, mypy and ruff reported,
+  listed by source file and line; click one to go to its message
 - **Flaky tests** apart (`Tests ✖ 2 ↻ 1`): a test that failed and then passed on a retry (pytest, Go, Gradle, Maven)
   is not listed as the reason the job failed
 - **Hide CI noise**: one button takes out download progress, image layers and deprecation notices of npm, pip,
   Maven, Docker, apt and others; errors always stay
 - **Elapsed time**: `+4:12` since the start of the log in front of each entry
+- **What changed after a line** (`d`): pick the line where a deploy started and see which errors are new after it,
+  which come more often and which stopped
+- **Count from a line** (`z`): every entry shows how long before or after it was written, `-3.2s` or `+4:12`
 - **ANSI colours** from CI and Docker logs, **your own level words** (`ALERT` → ERROR), and a **light theme**
 - **Compare** this log with another one, e.g. a passing and a failing CI run, with the **new errors** listed
   first (see below)

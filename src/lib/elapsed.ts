@@ -17,3 +17,8 @@ export function formatElapsed(ms: number): string {
   const minutes = Math.floor((seconds % 3600) / 60);
   return hours > 0 ? `+${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `+${minutes}:${pad(seconds % 60)}`;
 }
+
+/** The same from a line in the middle of the log: entries before it are negative, -3.2s. */
+export function formatOffset(ms: number): string {
+  return ms < 0 ? formatElapsed(-ms).replace('+', '-') : formatElapsed(ms);
+}

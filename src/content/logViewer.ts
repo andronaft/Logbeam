@@ -16,7 +16,7 @@ import {
   splitLines,
   splitSource,
 } from '../lib/logs';
-import { formatElapsed, logStart } from '../lib/elapsed';
+import { formatElapsed, formatOffset, logStart } from '../lib/elapsed';
 import { maskLog } from '../lib/maskLog';
 import { findNoise } from '../lib/noise';
 import { Mute, countKind, hideMuted, makeMute, muteKey } from '../lib/mute';
@@ -25,6 +25,7 @@ import {
   appendedText,
   bookmarkReport,
   defaultColumns,
+  ErrorGroup,
   LogGroup,
   findGroups,
   foldGroups,
@@ -35,12 +36,14 @@ import {
   lineFields,
   lineIds,
   localizeTimestamp,
+  splitErrors,
   tableCells,
   toCsv,
   traceId,
 } from '../lib/insights';
 import { findSecrets, hasSecret, maskField, maskSecrets, setCustomSecretPatterns } from '../lib/secrets';
 import { failureLines, failureMarkdown, whyItFailed } from '../lib/failure';
+import { findProblems } from '../lib/problems';
 import { findFailedTests } from '../lib/tests';
 import { HINT_VIEWS, ViewPrefs, canSaveSettings, loadSettings, saveSettings } from '../shared/settings';
 import { BOOKMARKS_PREFIX, loadBookmarks as loadPageBookmarks, saveBookmarks as savePageBookmarks } from '../shared/bookmarks';
@@ -70,6 +73,8 @@ import {
 } from './viewerState';
 import { renderErrorGroups } from './errorGroupsPanel';
 import { renderFailureCard } from './failureCard';
+import { renderChanges } from './changesPanel';
+import { renderProblems } from './problemsPanel';
 import { renderFailedTests } from './testsPanel';
 import { renderFieldStats } from './fieldStatsPanel';
 import { renderRange } from './rangePanel';
@@ -259,6 +264,10 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   };
   let times = entryTimes(allLines);
   let startTime = logStart(times);
+  /** The entry Elapsed counts from instead of the start of the log (z). */
+  let zero: { line: number; time: number } | null = null;
+  /** The line the What changed panel splits the log at (d). */
+  let changesAt: number | null = null;
   const sources = [...new Set(allLines.map((l) => l.source).filter((s): s is string => s !== null))];
   /** The pods that have a chip to switch them off with. */
   const chipSources = sources.slice(0, MAX_SOURCES);
@@ -448,6 +457,9 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
       state.maskSecrets = !state.maskSecrets;
       // the open Groups panel and the failure bar show error samples: mask them too
       if (!groupsPanel.hidden) renderGroups();
+      if (!testsPanel.hidden) renderTests();
+      if (!problemsPanel.hidden) renderProblemList();
+      if (!changesPanel.hidden) renderChangeList();
       renderFailure();
     },
     true,
@@ -573,6 +585,17 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     testsButton.hidden = failed.length + flaky.length === 0;
   };
   showTestCount();
+  // what compilers and linters said, by source file: shown only when they said something
+  let problems = findProblems(allLines);
+  const problemsButton = el('button', {
+    className: 'toggle',
+    title: t('viewerProblemsTitle', 'What compilers and linters reported, by source file'),
+  });
+  const showProblemCount = () => {
+    problemsButton.textContent = `${t('viewerProblemsButton', 'Files')} ${problems.length}`;
+    problemsButton.hidden = problems.length === 0;
+  };
+  showProblemCount();
   const tableToggle = el(
     'button',
     { className: 'toggle', title: t('viewerTableTitle', 'Show JSON records as a table') },
@@ -642,11 +665,16 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     `← ${t('viewerBackToFilters', 'Back to the filtered view')}`,
   );
   backChip.hidden = true;
+  const zeroChip = el('button', {
+    className: 'toggle on zero-chip',
+    title: t('viewerZeroChipTitle', 'Count from the start of the log again'),
+  });
   const subbar = el(
     'div',
     { className: 'subbar' },
     backChip,
     rangeChip,
+    zeroChip,
     groupChip,
     columnsLabel,
     highlightChips,
@@ -671,7 +699,17 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     ),
     tgroup('find', search, highlightButton, regexToggle, caseToggle, contextSelect),
     tgroup('view', collapseToggle, noiseToggle, gapsToggle, elapsedToggle, timelineToggle, tableToggle, timeButton),
-    tgroup('jump', secretsGroup, nextError, groupsButton, testsButton, sectionsButton, bookmarksButton, reportButton),
+    tgroup(
+      'jump',
+      secretsGroup,
+      nextError,
+      groupsButton,
+      testsButton,
+      problemsButton,
+      sectionsButton,
+      bookmarksButton,
+      reportButton,
+    ),
     tgroup(
       'actions',
       followToggle,
@@ -762,6 +800,10 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   groupsPanel.hidden = true;
   const testsPanel = el('aside', { className: 'groups tests' });
   testsPanel.hidden = true;
+  const problemsPanel = el('aside', { className: 'groups problems' });
+  problemsPanel.hidden = true;
+  const changesPanel = el('aside', { className: 'groups changes' });
+  changesPanel.hidden = true;
   const toast = el('div', { className: 'toast' });
   const dropHint = el(
     'div',
@@ -777,6 +819,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     timelineEl,
     groupsPanel,
     testsPanel,
+    problemsPanel,
+    changesPanel,
     hintBar,
     el('div', { className: 'log-area' }, scroller, emptyState, gotoBox, minimap.element),
     inspector,
@@ -935,7 +979,11 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     const facts: Child[] = [t('viewerLineNumber', 'Line {n}', { n: line.number })];
     if (line.level) facts.push(' · ', el('b', { className: `lvl-${line.level}` }, line.level));
     if (line.time !== null) facts.push(` · ${formatTime(line.time, state.timeMode)}`);
-    if (line.time !== null && startTime !== null && line.time > startTime) {
+    if (line.time !== null && zero && line.number !== zero.line) {
+      facts.push(
+        ` · ${t('viewerZeroFact', '{time} from line {n}', { time: formatOffset(line.time - zero.time), n: zero.line })}`,
+      );
+    } else if (line.time !== null && startTime !== null && line.time > startTime) {
       facts.push(` · ${t('viewerElapsedFact', '{time} from the start', { time: formatElapsed(line.time - startTime) })}`);
     }
     if (line.gap !== null) facts.push(` · ${t('viewerGapAfter', '{gap} after previous entry', { gap: formatGap(line.gap) })}`);
@@ -953,6 +1001,27 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
       `⤢ ${t('viewerAround', 'Show around')}`,
     );
     around.addEventListener('click', showAround);
+    const changes = el(
+      'button',
+      {
+        className: 'toggle',
+        title: t('viewerChangesTitle', 'The errors that are new, more often or gone after this line, e.g. a deploy ( d )'),
+      },
+      t('viewerChanges', 'What changed'),
+    );
+    changes.addEventListener('click', () => showChanges(line.number));
+    changes.hidden = counts.ERROR === 0;
+    const countFrom = el(
+      'button',
+      {
+        className: 'toggle',
+        title: t('viewerZeroTitle', 'Show how long before or after this line each entry was written ( z )'),
+      },
+      t('viewerZero', 'Count from here'),
+    );
+    setPressed(countFrom, zero?.line === entryHead(line.number).number);
+    countFrom.addEventListener('click', () => toggleZero(line.number));
+    countFrom.hidden = Number.isNaN(times[line.number - 1]);
     const copyLine = el('button', { className: 'toggle' }, t('viewerCopyLine', 'Copy line'));
     copyLine.addEventListener('click', () => void copy(displayText(line), t('viewerLineCopied', 'Line copied')));
     const copyLink = el('button', { className: 'toggle' }, t('viewerCopyLink', 'Copy link'));
@@ -977,6 +1046,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
         bookmark,
         around,
         hideLike,
+        changes,
+        countFrom,
         copyLine,
         copyLink,
         close,
@@ -1109,18 +1180,64 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     minimap.draw(visible, state.bookmarks);
   }
 
-  function renderGroups(): void {
-    renderErrorGroups(groupsPanel, allLines, state.timeMode, state.maskSecrets, (group) => {
-      state.group = {
-        key: group.key,
-        lines: new Set(group.lines),
-        label: `×${group.count} ${(state.maskSecrets ? maskSecrets(group.sample) : group.sample).slice(0, 60)}`,
-      };
-      void refresh().then(() => {
-        const index = visible.findIndex((l) => l.number === group.lines[0]);
-        if (index >= 0) scrollToIndex(index, true);
-      });
+  /** Only the entries of one error, from the Groups or the What changed panel. */
+  function showGroup(group: ErrorGroup): void {
+    state.group = { key: group.key, lines: new Set(group.lines), count: group.count, sample: group.sample };
+    void refresh().then(() => {
+      const index = visible.findIndex((l) => l.number === group.lines[0]);
+      if (index >= 0) scrollToIndex(index, true);
     });
+  }
+
+  function renderGroups(): void {
+    renderErrorGroups(groupsPanel, allLines, state.timeMode, state.maskSecrets, showGroup);
+  }
+
+  function renderProblemList(): void {
+    renderProblems(problemsPanel, problems, state.maskSecrets, (problem) => revealLine(problem.at));
+  }
+
+  function renderChangeList(): void {
+    if (changesAt === null) return;
+    const time = times[changesAt - 1];
+    const line = t('viewerLineNumber', 'Line {n}', { n: changesAt });
+    renderChanges(changesPanel, splitErrors(allLines, times, changesAt - 1), {
+      since: Number.isNaN(time) ? line : `${clock(time)} · ${line}`,
+      mask: state.maskSecrets,
+      pick: showGroup,
+      close: closeChanges,
+    });
+  }
+
+  /** What changed (d): the errors after a line against the ones before it. */
+  function showChanges(number: number): void {
+    if (counts.ERROR === 0) {
+      showToast(t('viewerNoErrors', 'No errors in this log.'));
+      return;
+    }
+    changesAt = entryHead(number).number;
+    renderChangeList();
+    changesPanel.hidden = false;
+    changesPanel.scrollTop = 0;
+  }
+
+  function closeChanges(): void {
+    changesAt = null;
+    changesPanel.hidden = true;
+    scroller.focus();
+  }
+
+  /** Count from here (z): Elapsed counts from this entry; the same key on it goes back to the start. */
+  function toggleZero(number: number): void {
+    const head = entryHead(number);
+    if (head.time === null) {
+      showToast(t('viewerZeroNoTime', 'This line has no time to count from'));
+      return;
+    }
+    zero = zero?.line === head.number ? null : { line: head.number, time: head.time };
+    renderSubbar();
+    renderInspector();
+    render();
   }
 
   /** Opens the folded step around a line, then selects it. */
@@ -1133,7 +1250,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
   }
 
   function renderTests(): void {
-    renderFailedTests(testsPanel, testReport, (test) => revealLine(test.line));
+    renderFailedTests(testsPanel, testReport, state.maskSecrets, (test) => revealLine(test.line));
   }
 
   function failureLabels() {
@@ -1329,6 +1446,14 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     testsButton.classList.toggle('on', !testsPanel.hidden);
     if (!testsPanel.hidden) renderTests();
   });
+  problemsButton.addEventListener('click', () => {
+    problemsPanel.hidden = !problemsPanel.hidden;
+    setPressed(problemsButton, !problemsPanel.hidden);
+    if (!problemsPanel.hidden) renderProblemList();
+  });
+  zeroChip.addEventListener('click', () => {
+    if (zero) toggleZero(zero.line);
+  });
   groupChip.addEventListener('click', () => {
     state.group = null;
     void refresh();
@@ -1357,6 +1482,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     showTimeMode();
     drawTimeline();
     if (!groupsPanel.hidden) renderGroups();
+    if (!changesPanel.hidden) renderChangeList();
     void refresh();
     // remembered for next time, like the other settings
     void loadSettings()
@@ -1413,6 +1539,10 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     renderFailure();
     renderPlainNote();
     if (!testsPanel.hidden) renderTests();
+    problems = findProblems(allLines);
+    showProblemCount();
+    if (!problemsPanel.hidden) renderProblemList();
+    if (!changesPanel.hidden) renderChangeList();
     regexSearch.dispose();
     regexSearch = new RegexSearch(allLines.map((l) => l.text));
     for (const [key, entry] of Object.entries(chipCounts)) {
@@ -1566,6 +1696,10 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
       } else if (event.key === 't') {
         event.preventDefault();
         openGoto();
+      } else if (event.key === 'd' && state.selected !== null) {
+        showChanges(state.selected);
+      } else if (event.key === 'z' && state.selected !== null) {
+        toggleZero(state.selected);
       } else if (event.key === 'x' && state.selected !== null) {
         muteLike(state.selected);
       } else if (event.key === 'X' && state.mutes.length > 0) {
@@ -1834,12 +1968,25 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     );
   }
 
+  /** A hidden kind as its chip shows it. Masked before it is cut short: half a token is no longer recognised. */
+  function muteLabel(mute: Mute): string {
+    const line = allLines[mute.line - 1];
+    if (!state.maskSecrets || !line.secret) return mute.label;
+    return line.secretBlock ? '****' : makeMute({ ...line, text: maskSecrets(line.text) }).label;
+  }
+
   function renderSubbar(): void {
     const range = state.timeRange;
     rangeChip.hidden = range === null;
     if (range) rangeChip.textContent = `⏱ ${clock(range[0])} – ${clock(range[1])} ×`;
     groupChip.hidden = state.group === null;
-    if (state.group) groupChip.textContent = `${t('viewerOnlyGroup', 'Only {group}', { group: state.group.label })} ×`;
+    if (state.group) {
+      const { count, sample } = state.group;
+      const label = `×${count} ${(state.maskSecrets ? maskSecrets(sample) : sample).slice(0, 60)}`;
+      groupChip.textContent = `${t('viewerOnlyGroup', 'Only {group}', { group: label })} ×`;
+    }
+    zeroChip.hidden = zero === null;
+    if (zero) zeroChip.textContent = `±0 ${t('viewerZeroChip', 'at line {n}', { n: zero.line })} ×`;
     columnsLabel.hidden = state.table === null;
     saveButton.title = state.table
       ? t('viewerSaveCsvTitle', 'Download the shown rows as a CSV file')
@@ -1867,7 +2014,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
             className: `toggle mute-chip${mute.level === 'ERROR' ? ' error' : ''}`,
             title: t('viewerUnmuteTitle', 'Show these lines again'),
           },
-          `⊘ ${mute.label} (${count.toLocaleString()}) ×`,
+          `⊘ ${muteLabel(mute)} (${count.toLocaleString()}) ×`,
         );
         chip.addEventListener('click', () => unmute(mute));
         return chip;
@@ -1877,6 +2024,7 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
     subbar.hidden =
       filteredView === null &&
       range === null &&
+      zero === null &&
       state.group === null &&
       state.table === null &&
       state.highlights.length === 0 &&
@@ -2056,9 +2204,9 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
           if (line.gap >= 10_000) gap.classList.add('big');
         }
         const txt = el('span', { className: 'txt' });
-        const elapsed = state.showElapsed && startTime !== null ? [el('span', { className: 'elapsed' })] : [];
+        const elapsed = (state.showElapsed || zero) && startTime !== null ? [el('span', { className: 'elapsed' })] : [];
         if (elapsed.length > 0 && line.time !== null && !line.continuation) {
-          elapsed[0].textContent = formatElapsed(line.time - startTime!);
+          elapsed[0].textContent = zero ? formatOffset(line.time - zero.time) : formatElapsed(line.time - startTime!);
         }
         const group = groupByStart.get(line.number);
         if (group) {
@@ -2090,7 +2238,8 @@ function buildViewer(body: HTMLElement, allLines: LogLine[], options: ViewerOpti
             txt.append(el('span', { className: 'group-errors', title: t('viewerStepFailed', 'This step failed') }, `✖${errors}`));
           }
           // a GitLab section's marker line doesn't say what the step is: its header is the next line
-          if (!line.text.includes(group.title)) txt.append(el('span', { className: 'group-title' }, group.title));
+          if (!line.text.includes(group.title))
+            txt.append(el('span', { className: 'group-title' }, state.maskSecrets ? maskSecrets(group.title) : group.title));
         }
         if (line.repeat > 1) {
           txt.append(el('span', { className: 'repeat', title: repeatTitle }, `×${line.repeat}`));

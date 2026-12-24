@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { formatElapsed, logStart } from '../src/lib/elapsed';
+import { formatElapsed, formatOffset, logStart } from '../src/lib/elapsed';
 
 describe('elapsed time', () => {
   it('starts at the earliest time, wherever it is', () => {
     expect(logStart([Number.NaN, 500, 200, 900])).toBe(200);
     expect(logStart([Number.NaN])).toBeNull();
     expect(logStart([])).toBeNull();
+  });
+
+  it('is negative before the line it counts from', () => {
+    expect(formatOffset(-3_200)).toBe('-3.2s');
+    expect(formatOffset(-252_900)).toBe('-4:12');
+    expect(formatOffset(0)).toBe('+0.0s');
+    expect(formatOffset(1_500)).toBe('+1.5s');
   });
 
   it('is short for short logs and never rounds up', () => {

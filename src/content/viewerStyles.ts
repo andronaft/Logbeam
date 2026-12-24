@@ -340,6 +340,15 @@ select.toggle { padding: 3px 6px; }
 .test-item .reason { color: var(--muted); }
 .test-totals { margin-left: auto; }
 .flaky-head { margin-top: 6px; }
+.group-item.problem-item { grid-template-columns: 72px 1fr; }
+.problem-file { font: 700 12px ui-monospace, Menlo, Consolas, monospace; margin-top: 4px; }
+.problem-file .meta { color: var(--muted); font-weight: 400; }
+.group-item.warning .n, .group-item.warning .sample { color: var(--warn); }
+.group-item.change-item { grid-template-columns: 96px 1fr; }
+.change-head { color: var(--muted); margin-top: 4px; }
+.group-item.louder .n, .group-item.louder .sample { color: var(--warn); }
+.group-item.gone .n, .group-item.gone .sample { color: var(--muted); }
+.panel-close { margin-left: auto; }
 .group-item.flaky .sample { color: var(--warn); }
 .toggle.group-chip {
   color: var(--error); border-color: var(--error);

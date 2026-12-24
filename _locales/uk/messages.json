@@ -1394,5 +1394,137 @@
   },
   "viewerFlakyTests_other": {
     "message": "{n} нестабільного тесту: пройшли з повторної спроби"
+  },
+  "viewerProblemsButton": {
+    "message": "Файли"
+  },
+  "viewerProblemsTitle": {
+    "message": "Що повідомили компілятори й лінтери, за файлами"
+  },
+  "viewerProblems_one": {
+    "message": "{n} проблема"
+  },
+  "viewerProblems_few": {
+    "message": "{n} проблеми"
+  },
+  "viewerProblems_many": {
+    "message": "{n} проблем"
+  },
+  "viewerProblems_other": {
+    "message": "{n} проблеми"
+  },
+  "viewerProblemFiles_one": {
+    "message": "{n} файл"
+  },
+  "viewerProblemFiles_few": {
+    "message": "{n} файли"
+  },
+  "viewerProblemFiles_many": {
+    "message": "{n} файлів"
+  },
+  "viewerProblemFiles_other": {
+    "message": "{n} файлу"
+  },
+  "viewerProblemsMore_one": {
+    "message": "і ще {n}"
+  },
+  "viewerProblemsMore_few": {
+    "message": "і ще {n}"
+  },
+  "viewerProblemsMore_many": {
+    "message": "і ще {n}"
+  },
+  "viewerProblemsMore_other": {
+    "message": "і ще {n}"
+  },
+  "viewerProblemTitle": {
+    "message": "Перейти до цього повідомлення в лозі (рядок {line})"
+  },
+  "viewerChanges": {
+    "message": "Що змінилося"
+  },
+  "viewerChangesTitle": {
+    "message": "Помилки, які після цього рядка (наприклад, деплою) з’явилися, почастішали або зникли ( d )"
+  },
+  "viewerChangesHead": {
+    "message": "Що змінилося після: {since}"
+  },
+  "viewerChangesNew_one": {
+    "message": "{n} нова помилка"
+  },
+  "viewerChangesNew_few": {
+    "message": "{n} нові помилки"
+  },
+  "viewerChangesNew_many": {
+    "message": "{n} нових помилок"
+  },
+  "viewerChangesNew_other": {
+    "message": "{n} нової помилки"
+  },
+  "viewerChangesLouder_one": {
+    "message": "{n} помилка почастішала"
+  },
+  "viewerChangesLouder_few": {
+    "message": "{n} помилки почастішали"
+  },
+  "viewerChangesLouder_many": {
+    "message": "{n} помилок почастішали"
+  },
+  "viewerChangesLouder_other": {
+    "message": "{n} помилки почастішало"
+  },
+  "viewerChangesGone_one": {
+    "message": "{n} помилка зникла"
+  },
+  "viewerChangesGone_few": {
+    "message": "{n} помилки зникли"
+  },
+  "viewerChangesGone_many": {
+    "message": "{n} помилок зникли"
+  },
+  "viewerChangesGone_other": {
+    "message": "{n} помилки зникло"
+  },
+  "viewerChangesSame_one": {
+    "message": "{n} помилка без змін"
+  },
+  "viewerChangesSame_few": {
+    "message": "{n} помилки без змін"
+  },
+  "viewerChangesSame_many": {
+    "message": "{n} помилок без змін"
+  },
+  "viewerChangesSame_other": {
+    "message": "{n} помилки без змін"
+  },
+  "viewerChangesNone": {
+    "message": "Тут жодна помилка не з’явилася, не зникла й не почастішала."
+  },
+  "viewerChangesClose": {
+    "message": "Закрити цей список"
+  },
+  "viewerZero": {
+    "message": "Відлік звідси"
+  },
+  "viewerZeroTitle": {
+    "message": "Показати, за скільки до або після цього рядка зроблено кожен запис ( z )"
+  },
+  "viewerZeroChip": {
+    "message": "на рядку {n}"
+  },
+  "viewerZeroChipTitle": {
+    "message": "Знову рахувати від початку логу"
+  },
+  "viewerZeroFact": {
+    "message": "{time} від рядка {n}"
+  },
+  "viewerZeroNoTime": {
+    "message": "У цього рядка немає часу, від якого рахувати"
+  },
+  "keyChanges": {
+    "message": "Що змінилося після вибраного рядка: помилки, які з’явилися, почастішали або зникли"
+  },
+  "keyZero": {
+    "message": "Рахувати час кожного запису від вибраного рядка"
   }
 }
