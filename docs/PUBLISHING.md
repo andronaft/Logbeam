@@ -118,16 +118,16 @@ Each release has `SHA256SUMS` for its three ZIPs and a signed build provenance a
 workflow run on which commit built them. To check a download:
 
 ```bash
-gh release download v0.11.0 --repo andronaft/Logbeam
+gh release download v0.12.0 --repo andronaft/Logbeam
 sha256sum -c SHA256SUMS            # macOS: shasum -a 256 -c SHA256SUMS
-gh attestation verify logbeam-0.11.0.zip --repo andronaft/Logbeam
+gh attestation verify logbeam-0.12.0.zip --repo andronaft/Logbeam
 ```
 
 The ZIPs are reproducible: `scripts/package.mjs` sorts the entries and gives each one the time of the last commit
 (or `SOURCE_DATE_EPOCH`) and fixed permissions. To rebuild a release yourself and compare:
 
 ```bash
-git checkout v0.11.0
+git checkout v0.12.0
 npm ci
 npm run package
 sha256sum logbeam-*.zip            # the same as in the release's SHA256SUMS

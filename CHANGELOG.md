@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.12.0
+
+### Added
+
+- **Problems by file.** **Files N** lists what compilers and linters said in a CI log, by source file and in the order
+  of the lines in it: TypeScript, ESLint, gcc and clang, Go, Rust, Java, Maven, Kotlin, .NET, mypy, ruff and GitHub's
+  `::error file=…`. Click one to go to its message. A problem printed twice is listed once, and the folder a CI
+  service checks the code out to (`/home/runner/work/…`) is left out of the path.
+- **What changed after a line** (`d`, or **What changed** in the line details): select the line where a deploy or a
+  restart started and see which errors are new after it, which come at least twice as often, and which stopped. It compares how
+  often, not how many, so ten minutes after a deploy can be held against two hours before it.
+- **Count from a line** (`z`, or **Count from here**): every entry shows how long before or after that line it was
+  written (`-3.2s`, `+4:12`). A chip goes back to the usual view.
+
+### Security
+
+- **Mask now covers the Tests panel too.** An assertion message with a password was shown there with Mask on. The same
+  goes for the chip of a hidden kind of line, a step's title, and the chip of an error group picked before Mask was turned on.
+
 ## 0.11.0
 
 ### Added

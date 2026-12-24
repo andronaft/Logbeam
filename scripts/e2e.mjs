@@ -129,6 +129,17 @@ const noisyLog = [
   '2026-10-04T10:04:12.0000000Z deploying with password=hunter2hunter2',
   '2026-10-04T10:04:13.0000000Z ##[error]Process completed with exit code 1.',
 ].join('\n');
+// a build with compiler errors, a deploy halfway, and secrets where Mask has to reach
+const buildLog = [
+  '2026-10-04T10:00:00Z INFO build started',
+  '2026-10-04T10:00:10Z ERROR cache miss',
+  "src/pay.ts(12,5): error TS2304: Cannot find name 'charge'.",
+  'src/pay.ts(3,1): error TS2322: password=hunter2hunter2 is not a number',
+  'src/a.css:7:2: warning: unused rule',
+  '2026-10-04T10:01:00Z INFO deploy 42',
+  '2026-10-04T10:01:03Z ERROR login failed password=hunter2hunter2',
+  'FAILED tests/test_pay.py::test_login - AssertionError: password=hunter2hunter2',
+].join('\n');
 // a GitLab job log: "\e[0Ksection_start:<epoch>:<name>\r\e[0K<header>", timed by the markers; the script fails
 const gitlabLog = [
   `${E}[0Ksection_start:1700000000:prepare_executor\r${E}[0K${E}[36;1mPreparing the "docker" executor${E}[0;m`,
@@ -156,6 +167,7 @@ const plainPages = {
   '/actions.log': actionsLog,
   '/ci-tests.log': ciTestsLog,
   '/noisy.log': noisyLog,
+  '/build.log': buildLog,
   '/gitlab.log': gitlabLog,
   '/jenkins.log': jenkinsLog,
   '/ansi.log': ansiLog,
@@ -541,6 +553,53 @@ check(
 );
 await noisy.screenshot({ path: path.join(tmpdir(), 'logbeam-noisy.png') });
 await noisy.close();
+
+// ---- problems by file, what changed, count from a line, Mask in every panel ----------------------
+const build = await context.newPage();
+watch(build);
+await build.goto(`${base}/build.log`);
+await build.addScriptTag({ path: path.join(dist, 'logViewer.js') });
+await build.waitForSelector('.row');
+const buildMask = build.locator('.toggle', { hasText: 'Mask' });
+if ((await buildMask.getAttribute('aria-pressed')) === 'true') await buildMask.click();
+const filesButton = build.locator('.toggle', { hasText: /^Files/ });
+check('Files counts the source files', (await filesButton.textContent()) === 'Files 2', await filesButton.textContent());
+await filesButton.click();
+const problemRows = async () =>
+  (await build.locator('.problems .problem-item').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ')).join(' | ');
+check(
+  'the Files panel lists the problems by file and line',
+  (await problemRows()) ===
+    "3:1 TS2322: password=hunter2hunter2 is not a number | 12:5 TS2304: Cannot find name 'charge'. | 7:2 unused rule",
+  await problemRows(),
+);
+await build.locator('.problems .problem-item').nth(1).click();
+await build.waitForSelector('.row.selected[data-number="3"]');
+await build.locator('.row[data-number="6"] .txt').click();
+await build.keyboard.press('d');
+const changes = await build.locator('.changes').innerText();
+check(
+  'd says what is new and gone after the line',
+  /What changed after 10:01:00 · Line 6/.test(changes) && changes.includes('login failed') && changes.includes('cache miss'),
+  changes,
+);
+await build.keyboard.press('z');
+const offsets = async (n) => build.locator(`.row[data-number="${n}"] .elapsed`).textContent();
+check('z counts from the line', (await offsets(1)) === '-1:00' && (await offsets(7)) === '+3.0s', await offsets(1));
+await build.locator('.toggle', { hasText: /^Tests/ }).click();
+await build.locator('.changes .change-item.new', { hasText: 'login failed' }).click();
+await build.screenshot({ path: path.join(tmpdir(), 'logbeam-build.png') });
+await buildMask.click();
+const everything = await build.locator('body').innerText();
+check(
+  'Mask reaches Files, Tests, What changed and the group chip',
+  !everything.includes('hunter2') && (await build.locator('.group-chip').innerText()).includes('****'),
+  everything.split('\n').find((text) => text.includes('hunter2')),
+);
+await buildMask.click();
+await build.locator('.zero-chip').click();
+check('the chip goes back to the start of the log', (await build.locator('.zero-chip').isHidden()) === true);
+await build.close();
 
 // ---- failed tests -----------------------------------------------------------------------------
 const ciTests = await context.newPage();
@@ -1531,32 +1590,38 @@ ukWorker ??= await ukContext.waitForEvent('serviceworker');
 const ukPopup = await ukContext.newPage();
 await ukPopup.goto(`chrome-extension://${new URL(ukWorker.url()).host}/popup.html`);
 await ukPopup.waitForSelector('#transforms button');
-check(
-  'the popup speaks Ukrainian',
-  (await ukPopup.locator('h2').first().textContent()) === 'Ця сторінка',
-  await ukPopup.locator('h2').first().textContent(),
-);
-check('text tools are translated', (await ukPopup.locator('#transforms button').first().textContent()) === 'Маскувати');
-await ukPopup.screenshot({ path: 'docs/popup-uk.png', fullPage: true });
-const ukId = new URL(ukWorker.url()).host;
-const ukOptions = await ukContext.newPage();
-await ukOptions.goto(`chrome-extension://${ukId}/options.html`);
-await ukOptions.waitForSelector('.tools label');
-check(
-  'the settings speak Ukrainian',
-  (await ukOptions.locator('h2').first().textContent()) === 'Переглядач логів' &&
-    (await ukOptions.locator('.tools label').first().textContent()) === 'Сховати секрети (ключі, токени, паролі)',
-  await ukOptions.locator('h2').first().textContent(),
-);
-const ukViewer = await ukContext.newPage();
-await ukViewer.goto(`chrome-extension://${ukId}/viewer.html`);
-await ukViewer.locator('#paste').fill(fieldsLog);
-check('the viewer start page speaks Ukrainian', (await ukViewer.locator('#open').textContent()) === 'Відкрити як лог');
-await ukViewer.locator('#open').click();
-await ukViewer.waitForSelector('.row');
-check('the log viewer speaks Ukrainian', (await ukViewer.locator('.status').textContent()) === 'Рядків: 7 / 7');
-await ukViewer.locator('.toggle', { hasText: 'Групи' }).click();
-check('Ukrainian plurals', (await ukViewer.locator('.groups-head > span').first().textContent()) === '3 різні помилки');
+// on macOS Chromium takes its language from the system and ignores --lang; CI runs these on Linux
+const ukLanguage = await ukPopup.evaluate(() => chrome.i18n.getUILanguage());
+if (process.platform === 'darwin' && !ukLanguage.startsWith('uk')) {
+  console.log(`- Ukrainian checks skipped: macOS runs Chromium in ${ukLanguage}`);
+} else {
+  check(
+    'the popup speaks Ukrainian',
+    (await ukPopup.locator('h2').first().textContent()) === 'Ця сторінка',
+    await ukPopup.locator('h2').first().textContent(),
+  );
+  check('text tools are translated', (await ukPopup.locator('#transforms button').first().textContent()) === 'Маскувати');
+  await ukPopup.screenshot({ path: 'docs/popup-uk.png', fullPage: true });
+  const ukId = new URL(ukWorker.url()).host;
+  const ukOptions = await ukContext.newPage();
+  await ukOptions.goto(`chrome-extension://${ukId}/options.html`);
+  await ukOptions.waitForSelector('.tools label');
+  check(
+    'the settings speak Ukrainian',
+    (await ukOptions.locator('h2').first().textContent()) === 'Переглядач логів' &&
+      (await ukOptions.locator('.tools label').first().textContent()) === 'Сховати секрети (ключі, токени, паролі)',
+    await ukOptions.locator('h2').first().textContent(),
+  );
+  const ukViewer = await ukContext.newPage();
+  await ukViewer.goto(`chrome-extension://${ukId}/viewer.html`);
+  await ukViewer.locator('#paste').fill(fieldsLog);
+  check('the viewer start page speaks Ukrainian', (await ukViewer.locator('#open').textContent()) === 'Відкрити як лог');
+  await ukViewer.locator('#open').click();
+  await ukViewer.waitForSelector('.row');
+  check('the log viewer speaks Ukrainian', (await ukViewer.locator('.status').textContent()) === 'Рядків: 7 / 7');
+  await ukViewer.locator('.toggle', { hasText: 'Групи' }).click();
+  check('Ukrainian plurals', (await ukViewer.locator('.groups-head > span').first().textContent()) === '3 різні помилки');
+}
 await ukContext.close();
 
 check('no page errors', errors.length === 0, errors.join('; '));

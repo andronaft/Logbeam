@@ -9,23 +9,20 @@ Sizes: **S** an afternoon, **M** a few days, **L** a week or more. Pick one, ope
 
 ## CI logs
 
-| Idea                                                                                             | Size | Notes                        |
-| ------------------------------------------------------------------------------------------------ | ---- | ---------------------------- |
-| **Compare per step and per test**: `npm ci 38s → 4m 02s`, new failing tests                      | M    | builds on Compare            |
-| **Annotations by file**: `::error file=…,line=…`, `a.ts(12,5): error TS…`, `main.c:12:5: error:` | S    |                              |
-| **Matrix jobs**: drop `test (node 18)` and `test (node 20)` and see the failures they share      | M    | built on several logs as one |
+| Idea                                                                                        | Size | Notes                        |
+| ------------------------------------------------------------------------------------------- | ---- | ---------------------------- |
+| **Compare per step and per test**: `npm ci 38s → 4m 02s`, new failing tests                 | M    | builds on Compare            |
+| **Matrix jobs**: drop `test (node 18)` and `test (node 20)` and see the failures they share | M    | built on several logs as one |
 
 ## Incidents
 
 | Idea                                                                                                                                            | Size | Notes                        |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------- |
-| **Split at a time**: what is new after 10:05 (the deploy) and what got louder, inside one log                                                   | S–M  | builds on `diffErrors`       |
 | **Incident summary**: time window, pods, counts by level, top error groups, the longest pauses, as Markdown under Slack's limit, secrets masked | M    |                              |
 | **Timeline of a field**: p95 of `duration` per minute, or the share of `status>=500`                                                            | M    |                              |
 | **Restarts and runs**: mark where an app started and died (`Started X in`, `OutOfMemoryError`, `exit code 137`), `r` to the next                | S–M  | needs your own patterns too  |
 | **Patterns for every level**, not just errors, with Include / Exclude per pattern                                                               | M    | Datadog and Grafana have it  |
 | **Local baseline**: pin a green run; later logs from the same URL pattern say "2 new errors since baseline"                                     | M    | stores only error signatures |
-| **Relative time**: "+1.2 s from the selected line" while moving through lines                                                                   | S    |                              |
 | **Saved filters**: named sets like "payments errors"                                                                                            | S    | the view link nearly is one  |
 | **Notify in Follow** when a new kind of error appears                                                                                           | S    |                              |
 

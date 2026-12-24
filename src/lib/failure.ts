@@ -38,7 +38,7 @@ const MAX_LINE = 300;
 const MAX_BRIEF = 120;
 
 // a timestamp a CI writes in front of every line, so the exit and the message match without it
-const LEADING_TIME = /^(?:\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?\]?\s+)/;
+export const LEADING_TIME = /^(?:\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?\]?\s+)/;
 
 // The exits findGroups already treats as a failed step. The variable part is bounded, so one long
 // line cannot make the match take time that grows with its square.

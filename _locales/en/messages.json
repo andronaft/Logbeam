@@ -1244,5 +1244,95 @@
   },
   "viewerFlakyTests_other": {
     "message": "{n} flaky tests: passed on a retry"
+  },
+  "viewerProblemsButton": {
+    "message": "Files"
+  },
+  "viewerProblemsTitle": {
+    "message": "What compilers and linters reported, by source file"
+  },
+  "viewerProblems_one": {
+    "message": "{n} problem"
+  },
+  "viewerProblems_other": {
+    "message": "{n} problems"
+  },
+  "viewerProblemFiles_one": {
+    "message": "{n} file"
+  },
+  "viewerProblemFiles_other": {
+    "message": "{n} files"
+  },
+  "viewerProblemsMore_one": {
+    "message": "and {n} more"
+  },
+  "viewerProblemsMore_other": {
+    "message": "and {n} more"
+  },
+  "viewerProblemTitle": {
+    "message": "Go to this message in the log (line {line})"
+  },
+  "viewerChanges": {
+    "message": "What changed"
+  },
+  "viewerChangesTitle": {
+    "message": "The errors that are new, more often or gone after this line, e.g. a deploy ( d )"
+  },
+  "viewerChangesHead": {
+    "message": "What changed after {since}"
+  },
+  "viewerChangesNew_one": {
+    "message": "{n} new error"
+  },
+  "viewerChangesNew_other": {
+    "message": "{n} new errors"
+  },
+  "viewerChangesLouder_one": {
+    "message": "{n} error more often"
+  },
+  "viewerChangesLouder_other": {
+    "message": "{n} errors more often"
+  },
+  "viewerChangesGone_one": {
+    "message": "{n} error stopped"
+  },
+  "viewerChangesGone_other": {
+    "message": "{n} errors stopped"
+  },
+  "viewerChangesSame_one": {
+    "message": "{n} error as before"
+  },
+  "viewerChangesSame_other": {
+    "message": "{n} errors as before"
+  },
+  "viewerChangesNone": {
+    "message": "No error started, stopped or got more frequent here."
+  },
+  "viewerChangesClose": {
+    "message": "Close this list"
+  },
+  "viewerZero": {
+    "message": "Count from here"
+  },
+  "viewerZeroTitle": {
+    "message": "Show how long before or after this line each entry was written ( z )"
+  },
+  "viewerZeroChip": {
+    "message": "at line {n}"
+  },
+  "viewerZeroChipTitle": {
+    "message": "Count from the start of the log again"
+  },
+  "viewerZeroFact": {
+    "message": "{time} from line {n}"
+  },
+  "viewerZeroNoTime": {
+    "message": "This line has no time to count from"
+  },
+  "keyChanges": {
+    "message": "What changed after the selected line: errors that are new, more often or gone"
+  },
+  "keyZero": {
+    "message": "Count the time of every entry from the selected line"
   }
 }

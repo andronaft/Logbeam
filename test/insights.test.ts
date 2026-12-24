@@ -11,6 +11,7 @@ import {
   formatTime,
   groupErrors,
   sortGroups,
+  splitErrors,
   isMostlyJson,
   lineIds,
   lineFields,
@@ -22,6 +23,7 @@ import {
   toCsv,
 } from '../src/lib/insights';
 import { parseLog } from '../src/lib/logs';
+import { entryTimes } from '../src/content/viewerState';
 
 const LOG = [
   '2026-10-04T10:00:00Z INFO start service=api status=200',
@@ -174,6 +176,52 @@ describe('groupErrors', () => {
     const groups = groupErrors(log);
     expect(groups.map((g) => g.count)).toEqual([2, 1]);
     expect(groups[0].sources).toEqual(['a-1/app', 'b-1/app']);
+  });
+});
+
+describe('splitErrors', () => {
+  const split = (log: string[], line: number) => {
+    const lines = parseLog(log.join('\n'));
+    const { added, louder, gone, same } = splitErrors(lines, entryTimes(lines), line - 1);
+    return {
+      added: added.map((g) => g.lines),
+      louder: louder.map((l) => [l.before, l.group.count]),
+      gone: gone.map((g) => g.lines),
+      same,
+    };
+  };
+  const log = [
+    '2026-10-04T10:00:00Z INFO started',
+    '2026-10-04T10:01:00Z ERROR cache miss',
+    '2026-10-04T10:02:00Z ERROR old bug',
+    '2026-10-04T10:10:00Z INFO deploy 42',
+    '2026-10-04T10:11:00Z ERROR column missing',
+    '\tat Db.query(Db.java:1)',
+    '2026-10-04T10:12:00Z ERROR cache miss',
+    '2026-10-04T10:13:00Z ERROR cache miss',
+    '2026-10-04T10:14:00Z ERROR cache miss',
+  ];
+
+  it('says what is new, more often and gone after a line', () => {
+    expect(split(log, 4)).toEqual({ added: [[5]], louder: [[1, 3]], gone: [[3]], same: 1 });
+  });
+
+  it('compares how often, not how many', () => {
+    // 3 in the 10 minutes before, 3 in the 100 minutes after
+    const at = (minute: number, text: string) =>
+      `2026-10-04T${10 + Math.floor(minute / 60)}:${String(minute % 60).padStart(2, '0')}:00Z ${text}`;
+    const rare = [at(0, 'ERROR x'), at(1, 'ERROR x'), at(2, 'ERROR x'), at(10, 'INFO deploy')];
+    expect(split([...rare, at(30, 'ERROR x'), at(60, 'ERROR x'), at(110, 'ERROR x')], 4).louder).toEqual([]);
+    expect(split([...rare, at(11, 'ERROR x'), at(12, 'ERROR x'), at(13, 'ERROR x')], 4).louder).toEqual([[3, 3]]);
+  });
+
+  it('splits by time when pods are printed one after another', () => {
+    const pods = [...log, '2026-10-04T10:01:00Z ERROR column missing', '\tat Db.query(Db.java:1)'];
+    expect(split(pods, 4).added).toEqual([]);
+  });
+
+  it('splits by place in a log without times', () => {
+    expect(split(['ERROR a', 'INFO deploy', 'ERROR b'], 2)).toEqual({ added: [[3]], louder: [], gone: [[1]], same: 0 });
   });
 });
 

@@ -46,7 +46,7 @@ export interface State {
   bookmarks: Map<number, string>;
   timeMode: TimeMode;
   /** Only the entries of this error group (see Groups). */
-  group: { key: string; lines: Set<number>; label: string } | null;
+  group: { key: string; lines: Set<number>; count: number; sample: string } | null;
   /** JSON records as a table with these columns. */
   table: string[] | null;
 }
